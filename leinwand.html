@@ -174,8 +174,8 @@ function say(item) {
       setTimeout(fin, ((a.duration || 20) + 2) * 1000);
     });
   }
-  // dynamische Texte (Namen, Hinweis): mit Aufnahmen nur anzeigen, sonst Computerstimme
-  if (!key && anyRec) return sleep(Math.max(2500, text.length * 65));
+  // ohne eigene Aufnahme: wenn es andere Aufnahmen gibt, nur anzeigen, sonst Computerstimme
+  if (anyRec) return sleep(Math.max(2500, text.length * 65));
   return tts(text);
 }
 function hush() { sayTok++; stopAudio(); try { SS && SS.cancel(); } catch (e) {} }
@@ -261,7 +261,7 @@ async function onPhase(p) {
   if (ph === "lobby") { clearCap(); return; }
   if (ph === "rollen") return seq(["01"]);
   if (ph === "schlaf") { localGone.clear(); K.ambience("nacht"); K.gong(); return seq([1200, "02"]); }
-  if (ph === "spione") { const ok = await seq([p.round === 1 ? "03" : "04", vorne ? "06" : "05", clearCap]); if (ok && vorne) tapStart(); return; }
+  if (ph === "spione") { const ok = await seq([p.round === 1 ? "03" : "04", vorne ? "06" : "05"].concat(p.sabmode === "koerper" ? ["36"] : [], [clearCap])); if (ok && vorne) tapStart(); return; }
   if (ph === "prophet") return seq(["07", 1500, "08", clearCap]);
   if (ph === "waechter") return seq(["09", 1200, () => K.wecker(), 3400, "10", clearCap]);
   if (ph === "morgen") return morning(p);
