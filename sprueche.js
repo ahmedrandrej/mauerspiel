@@ -27,7 +27,6 @@ window.SPRUECHE = {
   "24": "Abstimmung! Stimmt jetzt auf eurem Handy ab: Wer sind die Spione? Eine Stimme pro Familie.",
   "25": "Abstimmung! Alle, die die Familie für Spione halten, stehen auf.",
   "26": "Die Stimmen sind gezählt. Wer wird verhaftet?",
-  "27": "Stopp! Wir zählen. Wer wird verhaftet?",
   "28": "Wir schauen jetzt, wer diese Familie wirklich ist …",
   "29": "Ein Spion! Gefasst! Steine der Mauer werden wieder aufgebaut.",
   "30": "Unschuldig! Diese Familie war kein Spion. Steine der Mauer fallen.",

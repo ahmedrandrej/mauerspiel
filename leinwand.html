@@ -270,7 +270,7 @@ async function onPhase(p) {
   if (ph === "anklage") { K.schofar(); return seq([3400, "22"]); }
   if (ph === "verteidigung") { K.gong(); return seq([800, "23"]); }
   if (ph === "abstimmung") { K.gong(); return seq([600, p.vote === "handy" ? "24" : "25"]); }
-  if (ph === "ergebnis") { K.gong(); return seq([600, p.vote === "handy" ? "26" : "27"]); }
+  if (ph === "ergebnis") { K.gong(); return seq([600, "26"]); }
 }
 async function morning(p) {
   const m = p.morning || { fallen: [], sab: [] };
