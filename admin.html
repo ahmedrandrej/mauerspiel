@@ -65,7 +65,7 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
         <p class="small mut">Sabotage durch die Spione</p>
         <div class="row"><button class="sec" data-sab="handy">per Handy wählen</button><button class="sec" data-sab="koerper">körperlich antippen</button></div>
         <p class="small mut">Abstimmung</p>
-        <div class="row"><button class="sec" data-vote="raum">im Raum (Schlangen)</button><button class="sec" data-vote="handy">per Handy</button></div>
+        <div class="row"><button class="sec" data-vote="raum">im Raum (hinter die Familie stellen)</button><button class="sec" data-vote="handy">per Handy</button></div>
         <p class="small mut">Springen zu Phase</p>
         <div class="row"><select id="jump" style="flex:1"></select><button class="sec" id="jgo">Los</button></div>
       </div>
@@ -78,6 +78,12 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
         <div class="row"><span id="st" style="font:800 22px Cinzel,serif"></span><button class="sec" data-st="-1">Stein −1</button><button class="sec" data-st="1">Stein +1</button></div>
         <p class="small mut">Text auf der Leinwand</p>
         <div class="row"><input id="txt" placeholder="z. B. Noch 5 Minuten bis zur Pause" style="flex:1"><button class="sec" id="txtGo">Zeigen</button><button class="sec" id="txtX">Weg</button></div>
+      </div>
+      <div class="card" id="liedBox">
+        <h3>Lied-Spiel: O du fröhliche</h3>
+        <p class="small mut" id="liedInfo">Die Zeilen werden zufällig auf die angemeldeten Handys verteilt. Das Handy wird grün, wenn die Familie dran ist. Das Spiel selbst bleibt dabei stehen.</p>
+        <div class="row"><button id="liedStart">Lied starten</button><button class="sec" id="liedEnd">Lied beenden</button></div>
+        <div class="row" id="liedCtl" style="margin-top:6px"><button class="sec" id="liedBack">◀ Zurück</button><button id="liedNext" style="flex:1">Nächste Zeile ▶</button></div>
       </div>
       <div class="card" id="monBox">
         <h3 id="monT">Diese Nacht</h3>
@@ -107,6 +113,7 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
 <script>if(window.MAUER_CONFIG.firebase){document.write('<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-auth-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-database-compat.js"><\/script>')}</script>
 <script src="fragen.js"></script>
 <script src="core.js"></script>
+<script src="lied.js"></script>
 <script>
 {
 const { C, P, DB, ROLLEN, PH, $, esc, up, fname, left, mmss } = M;
@@ -126,6 +133,10 @@ function render() {
   document.querySelectorAll("[data-vote]").forEach(b => b.classList.toggle("on", b.dataset.vote === p.vote));
   document.querySelectorAll("[data-sab]").forEach(b => b.classList.toggle("on", b.dataset.sab === (p.sabmode || "handy")));
   $("st").textContent = up(p.stones) + " Steine";
+  const ld = p.lied && p.lied.on, LZ = window.LIED.zeilen;
+  $("liedCtl").hidden = !ld; $("liedEnd").hidden = !ld;
+  $("liedStart").textContent = ld ? "Neu verteilen" : "Lied starten";
+  $("liedInfo").innerHTML = ld ? (p.lied.i < 0 ? "Bereit. Tippe „Nächste Zeile“ für die erste Zeile." : p.lied.i >= LZ.length ? "Lied ist zu Ende. Tippe „Lied beenden“." : "Jetzt: <b>" + esc(LZ[p.lied.i].t) + "</b>") : "Die Zeilen werden zufällig auf die angemeldeten Handys verteilt. Das Handy wird grün, wenn die Familie dran ist. Das Spiel selbst bleibt dabei stehen.";
   const av = Object.assign({ voice: true, sound: true, vol: 0.9 }, p.av);
   $("avVoice").textContent = av.voice ? "Stimme: an" : "Stimme: aus"; $("avVoice").classList.toggle("on", av.voice);
   $("avSound").textContent = av.sound ? "Ton und Musik: an" : "Ton und Musik: aus"; $("avSound").classList.toggle("on", av.sound);
@@ -190,6 +201,10 @@ $("avVoice").onclick = act(() => avSet({ voice: !(S.pub.av ? S.pub.av.voice : tr
 $("avSound").onclick = act(() => avSet({ sound: !(S.pub.av ? S.pub.av.sound : true) }));
 document.querySelectorAll("[data-vol]").forEach(b => b.onclick = act(() => { const v = (S.pub.av && S.pub.av.vol != null) ? S.pub.av.vol : 0.9; return avSet({ vol: Math.round(Math.min(1, Math.max(0, v + +b.dataset.vol)) * 10) / 10 }); }));
 document.querySelectorAll("[data-test]").forEach(b => b.onclick = act(() => pubSet({ test: { k: b.dataset.test, t: DB.now() } })));
+$("liedStart").onclick = act(() => M.liedStart());
+$("liedEnd").onclick = act(() => M.liedEnd());
+$("liedNext").onclick = act(() => M.liedGo(((S.pub.lied && S.pub.lied.i) ?? -1) + 1));
+$("liedBack").onclick = act(() => M.liedGo(((S.pub.lied && S.pub.lied.i) ?? 0) - 1));
 $("botAdd").onclick = act(() => M.addBots(5));
 $("botDel").onclick = act(() => M.removeBots());
 document.querySelectorAll("[data-st]").forEach(b => b.onclick = act(async () => {

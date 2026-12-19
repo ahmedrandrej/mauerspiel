@@ -331,6 +331,22 @@ async function removeBots() {
   const upd = {}; for (const id in fam) if (fam[id].bot) { upd["fam/" + id] = null; upd["roles/" + id] = null; }
   await DB.update(P(), upd);
 }
+/* ================= Lied-Spiel ================= */
+async function liedStart() {
+  const fam = (await DB.get(P("fam"))) || {};
+  const ids = Object.keys(fam).filter(id => fam[id].st !== "haft");
+  const L = window.LIED.zeilen, frei = L.map((z, i) => i).filter(i => !L[i].alle);
+  const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const f = mix(ids), z = {};
+  // jede Zeile bekommt mindestens eine Familie, jede Familie mindestens eine Zeile
+  const n = Math.max(f.length, frei.length);
+  for (let k = 0; k < n && f.length; k++) { const id = f[k % f.length], i = frei[k % frei.length]; (z[id] = z[id] || []).includes(i) || z[id].push(i); }
+  Object.values(z).forEach(a => a.sort((x, y) => x - y));
+  await DB.update(P("pub"), { lied: { on: true, i: -1, z, t: DB.now() } });
+}
+async function liedGo(i) { await DB.update(P("pub/lied"), { i: Math.max(-1, Math.min(window.LIED.zeilen.length, i)) }); }
+async function liedEnd() { await DB.set(P("pub/lied"), null); }
+
 async function resetGame() {
   await DB.update(P(), { pub: fresh(), fam: null, famcode: null, famdev: null, roles: null, priv: null, act: null, votes: null });
 }
@@ -424,5 +440,5 @@ function stonePicker(el, stones, max, picked, onChange) {
 }
 
 window.M = { C, GAME, P, DB, BERUFE, ROLLEN, SABO_TEXT, PH, TORE, $, esc, shuffle, rid, up, fname, left, mmss, fresh,
-  ownerLogin, deal, frageFor, darfBauen, autoRollen, rollenFor, zerstoerbar, faellt, changeRole, go, next, arrest, resetGame, addTime, stopTime, addBots, removeBots, autopilot, stonePicker };
+  ownerLogin, deal, frageFor, darfBauen, autoRollen, rollenFor, zerstoerbar, faellt, changeRole, go, next, arrest, resetGame, addTime, stopTime, addBots, removeBots, autopilot, stonePicker, liedStart, liedGo, liedEnd };
 })();

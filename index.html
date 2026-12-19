@@ -35,6 +35,12 @@ body.nacht .card{background:#141a36;border-color:#2a3360}
 .banner{background:var(--red);color:#fff;border-radius:12px;padding:12px 14px;font-weight:700}
 .ans{font:800 30px Cinzel,serif;text-align:center;padding:14px;border-radius:14px}
 .ans.spy{background:var(--red);color:#fff}.ans.ok{background:#3a8a4a;color:#fff}
+.lied .zeile{font:800 26px/1.25 Cinzel,serif;margin-top:8px}
+.lied.jetzt{background:#1f6b35;border-color:#4fd27a}
+.lied.bald{border-color:var(--gold)}
+body.liedJetzt{background:#123d20}
+.liedl{padding-left:22px;margin:6px 0}.liedl li{margin:3px 0;color:var(--mut)}
+.liedl li.mein{color:var(--ink);font-weight:700}.liedl li.cur{background:#ffffff18;border-radius:6px}
 .ru{display:block;font-size:.86em;font-weight:500;color:var(--mut);margin-top:3px;font-style:normal;letter-spacing:0}
 .ausweis .ru{color:#6a5030}
 .ans .ru,.banner .ru{color:#ffffffcc}
@@ -56,6 +62,7 @@ body.nacht .card{background:#141a36;border-color:#2a3360}
 <script src="fragen.js"></script>
 <script src="core.js"></script>
 <script src="ru.js"></script>
+<script src="lied.js"></script>
 <script>
 {
 const { C, P, DB, BERUFE, ROLLEN, SABO_TEXT, PH, $, esc, fname, left, mmss, stonePicker } = M;
@@ -213,6 +220,17 @@ function endView() {
   return `<div class="card" style="text-align:center"><h1>${T(t[0])}</h1><p>${T(t[1])}</p><h2>${T(mine ? "Ihr habt gewonnen!" : "Danke fürs Mitspielen!")}</h2></div>`;
 }
 
+function liedView(l) {
+  const L = LIED.zeilen, mine = (l.z && l.z[me.fid]) || [], i = l.i;
+  const dran = k => k >= 0 && k < L.length && (L[k].alle || mine.includes(k));
+  let top;
+  if (i >= L.length) top = `<div class="card"><h2>${T("Wunderbar gesungen!")}</h2></div>`;
+  else if (dran(i)) { document.body.classList.add("liedJetzt"); top = `<div class="card lied jetzt"><h2>${T(L[i].alle ? "ALLE singen jetzt!" : "JETZT IHR! Singt:")}</h2><div class="zeile">${esc(L[i].t)}</div></div>`; }
+  else if (dran(i + 1)) top = `<div class="card lied bald"><h2>${T("Gleich seid ihr dran:")}</h2><div class="zeile">${esc(L[i + 1].t)}</div></div>`;
+  else if (i < 0) top = `<div class="card lied"><h2>${T("Gleich singen wir zusammen!")}</h2><p>${T("Wenn eure Zeile kommt, wird das Handy grün. Dann singt ihr eure Zeile laut.")}</p></div>`;
+  else top = `<div class="card lied"><h2>${T("Hört zu, gleich kommt ihr wieder.")}</h2><div class="zeile mut">${esc(L[i].t)}</div></div>`;
+  return top + `<div class="card"><h3>${esc(LIED.titel)}</h3><ol class="liedl">${L.map((z, k) => `<li class="${dran(k) ? "mein" : ""} ${k === i ? "cur" : ""}">${esc(z.t)}${z.alle ? ` <span class="small">(${T1("alle")})</span>` : mine.includes(k) ? ` <span class="small">(${T1("ihr")})</span>` : ""}</li>`).join("")}</ol></div>`;
+}
 function render() {
   const p = S.pub && PH[S.pub.phase] ? S.pub : null;
   document.body.classList.toggle("nacht", !!(p && PH[p.phase] && PH[p.phase].night));
@@ -222,7 +240,9 @@ function render() {
   if (!me) { if (document.activeElement && document.activeElement.id === "nm") return; app.innerHTML = joinView(); return; }
   subRoundData();
   let h = "";
-  if (PH[p.phase].night && p.rolesOut) h = nachtView();
+  document.body.classList.remove("liedJetzt");
+  if (p.lied && p.lied.on) h = liedView(p.lied);
+  else if (PH[p.phase].night && p.rolesOut) h = nachtView();
   else if (p.over || p.phase === "ende") h = endView() + `<div class="tabs"><button data-t="ausweis" class="${tab === "ausweis" ? "on" : ""}">${T1("Ausweis")}</button><button data-t="geheim" class="${tab === "geheim" ? "on" : ""}">${T1("Geheime Rolle")}</button></div>` + (tab === "ausweis" ? ausweis() : geheim());
   else {
     h = tagBanner() + voteView() + tippView() + bauView();

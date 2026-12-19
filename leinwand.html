@@ -50,6 +50,11 @@ body.markt #wall{opacity:0}
 /* große Einblendungen */
 .ov{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:4vh 5vw;background:#000b}
 .ov.on{display:grid}
+#lied{background:radial-gradient(ellipse at center,#1d3a24,#0a140d);z-index:20}
+#lied h3{font:700 4vh Cinzel,serif;color:var(--gold);margin:0 0 3vh}
+#lied h2{font-size:8vh;line-height:1.15;margin:1vh 0}
+#lied .lp{font-size:3.2vh;opacity:.55;margin:1vh 0}
+#lied .lw{font-size:3vh;color:#9fe3b0;margin:1vh 0 3vh}
 body:has(#morning.on) #cap,body:has(#reveal.on) #cap,body:has(#over.on) #cap{visibility:hidden}
 .ov h2{font-size:9vh;margin:0 0 2vh}
 .ov p{font-size:3.6vh;max-width:32em;margin:0 auto 1.5vh}
@@ -109,6 +114,7 @@ body.tapping #wall{cursor:pointer}
   <div class="ov" id="lobby"><div class="in"><div id="qr"></div><div><h2 style="font-size:7vh">Scannt den Code!</h2><p style="margin:0" id="lobbyTxt">Mit der Handy-Kamera. Meldet euch als Ehepaar an.</p><div id="url"></div><div style="margin-top:2vh"><span id="jc">0</span> <span style="font-size:3vh;font-weight:700">angemeldet</span></div><div id="names"></div></div></div></div>
   <div class="ov" id="morning"><div><h2>Es ist Morgen</h2><ul id="mlist"></ul></div></div>
   <div class="ov" id="reveal"><div class="card"><p id="rv1"></p><div class="big" id="rv2"></div><p id="rv3"></p></div></div>
+  <div class="ov" id="lied"><div><h3 id="liedT"></h3><p id="liedPrev" class="lp"></p><h2 id="liedCur"></h2><p id="liedWer" class="lw"></p><p id="liedNext" class="lp"></p></div></div>
   <div class="ov" id="over"><div><h2 id="ovh"></h2><p id="ovp"></p></div></div>
 </div>
 <div id="start"><div class="card">
@@ -126,6 +132,7 @@ body.tapping #wall{cursor:pointer}
 <script src="sound.js"></script>
 <script src="wall.js"></script>
 <script src="sprueche.js"></script>
+<script src="lied.js"></script>
 <script>
 {
 const { C, P, DB, ROLLEN, PH, $, esc, up, fname, left, mmss } = M;
@@ -377,7 +384,23 @@ function onPub(p) {
   if (!p.over) { S.overShown = null; $("over").classList.remove("on"); }
   else if (ready && p.phase !== "morgen" && !p.reveal) showOver(p.over);
   if (old && old.text !== p.text && p.text) { $("cap").textContent = p.text; }
+  liedShow(p, old);
   render(); prev = JSON.parse(JSON.stringify(p));
+}
+/* ---------- Lied-Spiel ---------- */
+let liedAudio = null;
+function liedShow(p, old) {
+  const l = p.lied, was = old && old.lied && old.lied.on, L = LIED.zeilen;
+  $("lied").classList.toggle("on", !!(l && l.on));
+  if (!l || !l.on) { if (liedAudio) { liedAudio.pause(); liedAudio = null; } return; }
+  if (ready && !was) { hush(); K.ambience(null); const a = new Audio("musik/lied.mp3"); a.volume = Math.min(1, VOL); a.play().then(() => { liedAudio = a; }).catch(() => {}); }
+  const i = l.i, z = l.z || {};
+  const wer = k => L[k].alle ? "Alle singen!" : Object.keys(z).filter(id => z[id].includes(k)).map(id => S.fam[id] ? fname(S.fam[id]) : "").filter(Boolean).join(", ");
+  $("liedT").textContent = LIED.titel;
+  $("liedPrev").textContent = i > 0 && i <= L.length ? L[i - 1].t : "";
+  $("liedCur").textContent = i < 0 ? "Gleich singen wir zusammen!" : i >= L.length ? "Wunderbar gesungen!" : L[i].t;
+  $("liedWer").textContent = i < 0 ? "Schaut auf euer Handy: Wenn es grün wird, seid ihr dran." : i < L.length ? wer(i) : "";
+  $("liedNext").textContent = i + 1 < L.length ? "Danach: " + L[i + 1].t : "";
 }
 async function boot(pw) {
   await DB.init();

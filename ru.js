@@ -1,6 +1,16 @@
 /* Russische Übersetzung für das Handy (Anzeige: Deutsch + Russisch). */
 window.RU = {
   t: {
+    "Wunderbar gesungen!": "Чудесно спели!",
+    "ALLE singen jetzt!": "ВСЕ поют сейчас!",
+    "JETZT IHR! Singt:": "СЕЙЧАС ВЫ! Пойте:",
+    "Gleich seid ihr dran:": "Скоро ваша очередь:",
+    "Gleich singen wir zusammen!": "Сейчас споём вместе!",
+    "Wenn eure Zeile kommt, wird das Handy grün. Dann singt ihr eure Zeile laut.": "Когда придёт ваша строчка, телефон станет зелёным. Тогда громко пойте свою строчку.",
+    "Hört zu, gleich kommt ihr wieder.": "Слушайте, скоро снова ваша очередь.",
+    "alle": "все",
+    "ihr": "вы",
+
     "Steht leise auf, geht nach vorne und tippt 3 Steine direkt an der Leinwand an. Dann leise zurück auf euren Platz.": "Тихо встаньте, подойдите вперёд и нажмите 3 камня прямо на экране. Потом тихо вернитесь на место.",
     "Willkommen!": "Добро пожаловать!",
     "Meldet euch als Ehepaar an. Ein Handy reicht, ihr könnt aber auch beide mitmachen.": "Зарегистрируйтесь как супружеская пара. Хватит одного телефона, но можно участвовать и вдвоём.",
