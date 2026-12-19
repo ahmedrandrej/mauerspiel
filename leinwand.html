@@ -54,7 +54,7 @@ body.markt #wall{opacity:0}
 #lied h3{font:700 4vh Cinzel,serif;color:var(--gold);margin:0 0 3vh}
 #lied h2{font-size:8vh;line-height:1.15;margin:1vh 0}
 #lied .lp{font-size:3.2vh;opacity:.55;margin:1vh 0}
-#lied .lw{font-size:3vh;color:#9fe3b0;margin:1vh 0 3vh}
+#lied .lw{font-size:3vh;color:#9fe3b0;margin:1vh auto 3vh;max-width:70vw;line-height:1.4}
 #lied.vid{display:block;padding:0;background:#000}
 #liedVid{display:none}
 #lied.vid #liedVid{display:block;position:absolute;left:0;right:0;top:0;bottom:15vh}
@@ -401,15 +401,17 @@ function liedShow(p, old) {
   const l = p.lied, was = old && old.lied && old.lied.on, L = LIED.zeilen;
   $("lied").classList.toggle("on", !!(l && l.on));
   if (!l || !l.on) { if (liedAudio) { liedAudio.pause(); liedAudio = null; } $("liedVid").innerHTML = ""; $("lied").classList.remove("vid"); return; }
-  if (ready && !was && LIED.video) { hush(); K.ambience(null); $("lied").classList.add("vid"); $("liedVid").innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(LIED.video)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`; }
-  else if (ready && !was) { hush(); K.ambience(null); const a = new Audio("musik/lied.mp3"); a.volume = Math.min(1, VOL); a.play().then(() => { liedAudio = a; }).catch(() => {}); }
+  if (ready && !was) { hush(); K.ambience(null); K.chime(); }
+  const spielt = !!(old && old.lied && old.lied.play);
+  if (ready && l.play && !spielt && LIED.video) { $("lied").classList.add("vid"); $("liedVid").innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(LIED.video)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`; }
+  else if (ready && l.play && !spielt) { const a = new Audio("musik/lied.mp3"); a.volume = Math.min(1, VOL); a.play().then(() => { liedAudio = a; }).catch(() => {}); }
   const i = l.i, z = l.z || {};
   const wer = k => L[k].alle ? "Alle singen!" : Object.keys(z).filter(id => z[id].includes(k)).map(id => S.fam[id] ? fname(S.fam[id]) : "").filter(Boolean).join(", ");
   $("liedT").textContent = LIED.titel;
   $("liedPrev").textContent = i > 0 && i <= L.length ? L[i - 1].t : "";
-  $("liedCur").textContent = i < 0 ? "Gleich singen wir zusammen!" : i >= L.length ? "Wunderbar gesungen!" : L[i].t;
-  $("liedWer").textContent = i < 0 ? "Schaut auf euer Handy: Wenn es grün wird, seid ihr dran." : i < L.length ? wer(i) : "";
-  $("liedNext").textContent = i + 1 < L.length ? "Danach: " + L[i + 1].t : "";
+  $("liedCur").textContent = i < 0 ? (l.play ? "Gleich geht es los!" : "Musikalische Pause!") : i >= L.length ? "Wunderbar gesungen!" : L[i].t;
+  $("liedWer").textContent = i < 0 ? (l.play ? "Schaut auf euer Handy." : "Wir singen zusammen „" + LIED.titel + "“. Jede Familie hat auf dem Handy ihre Zeilen bekommen. Wird euer Handy grün, singt ihr eure Zeile laut. „Freue, freue dich, o Christenheit!“ singen alle zusammen.") : i < L.length ? wer(i) : "";
+  $("liedNext").textContent = i >= 0 && i + 1 < L.length ? "Danach: " + L[i + 1].t : "";
 }
 async function boot(pw) {
   await DB.init();

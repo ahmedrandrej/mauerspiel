@@ -80,9 +80,9 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
         <div class="row"><input id="txt" placeholder="z. B. Noch 5 Minuten bis zur Pause" style="flex:1"><button class="sec" id="txtGo">Zeigen</button><button class="sec" id="txtX">Weg</button></div>
       </div>
       <div class="card" id="liedBox">
-        <h3>Lied-Spiel: O du fröhliche</h3>
+        <h3>Musikalische Pause: O du fröhliche</h3>
         <p class="small mut" id="liedInfo">Die Zeilen werden zufällig auf die angemeldeten Handys verteilt. Das Handy wird grün, wenn die Familie dran ist. Das Spiel selbst bleibt dabei stehen.</p>
-        <div class="row"><button id="liedStart">Lied starten</button><button class="sec" id="liedEnd">Lied beenden</button></div>
+        <div class="row"><button id="liedStart">Lied starten</button><button id="liedPlay">▶ Musik starten</button><button class="sec" id="liedEnd">Lied beenden</button></div>
         <div class="row" id="liedCtl" style="margin-top:6px"><button class="sec" id="liedBack">◀ Zurück</button><button id="liedNext" style="flex:1">Nächste Zeile ▶</button></div>
       </div>
       <div class="card" id="monBox">
@@ -135,8 +135,9 @@ function render() {
   $("st").textContent = up(p.stones) + " Steine";
   const ld = p.lied && p.lied.on, LZ = window.LIED.zeilen;
   $("liedCtl").hidden = !ld; $("liedEnd").hidden = !ld;
-  $("liedStart").textContent = ld ? "Neu verteilen" : "Lied starten";
-  $("liedInfo").innerHTML = ld ? (p.lied.i < 0 ? "Bereit. Tippe „Nächste Zeile“ für die erste Zeile." : p.lied.i >= LZ.length ? "Lied ist zu Ende. Tippe „Lied beenden“." : "Jetzt: <b>" + esc(LZ[p.lied.i].t) + "</b>") : "Die Zeilen werden zufällig auf die angemeldeten Handys verteilt. Das Handy wird grün, wenn die Familie dran ist. Das Spiel selbst bleibt dabei stehen.";
+  $("liedStart").textContent = ld ? "Neu verteilen" : "1. Lied starten (Text verteilen)";
+  $("liedPlay").hidden = !ld || !!p.lied.play;
+  $("liedInfo").innerHTML = ld ? (p.lied.i < 0 ? (p.lied.play ? "Musik läuft. Tippe „Nächste Zeile“, sobald die erste Zeile gesungen wird." : "Alle haben ihren Text. Erkläre kurz, dann tippe „Musik starten“.") : p.lied.i >= LZ.length ? "Lied ist zu Ende. Tippe „Lied beenden“." : "Jetzt: <b>" + esc(LZ[p.lied.i].t) + "</b>") : "Die Zeilen werden zufällig auf die angemeldeten Handys verteilt. Das Handy wird grün, wenn die Familie dran ist. Das Spiel selbst bleibt dabei stehen.";
   const av = Object.assign({ voice: true, sound: true, vol: 0.9 }, p.av);
   $("avVoice").textContent = av.voice ? "Stimme: an" : "Stimme: aus"; $("avVoice").classList.toggle("on", av.voice);
   $("avSound").textContent = av.sound ? "Ton und Musik: an" : "Ton und Musik: aus"; $("avSound").classList.toggle("on", av.sound);
@@ -202,6 +203,7 @@ $("avSound").onclick = act(() => avSet({ sound: !(S.pub.av ? S.pub.av.sound : tr
 document.querySelectorAll("[data-vol]").forEach(b => b.onclick = act(() => { const v = (S.pub.av && S.pub.av.vol != null) ? S.pub.av.vol : 0.9; return avSet({ vol: Math.round(Math.min(1, Math.max(0, v + +b.dataset.vol)) * 10) / 10 }); }));
 document.querySelectorAll("[data-test]").forEach(b => b.onclick = act(() => pubSet({ test: { k: b.dataset.test, t: DB.now() } })));
 $("liedStart").onclick = act(() => M.liedStart());
+$("liedPlay").onclick = act(() => M.liedPlay());
 $("liedEnd").onclick = act(() => M.liedEnd());
 $("liedNext").onclick = act(() => M.liedGo(((S.pub.lied && S.pub.lied.i) ?? -1) + 1));
 $("liedBack").onclick = act(() => M.liedGo(((S.pub.lied && S.pub.lied.i) ?? 0) - 1));

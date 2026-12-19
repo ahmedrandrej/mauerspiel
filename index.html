@@ -227,7 +227,7 @@ function liedView(l) {
   if (i >= L.length) top = `<div class="card"><h2>${T("Wunderbar gesungen!")}</h2></div>`;
   else if (dran(i)) { document.body.classList.add("liedJetzt"); top = `<div class="card lied jetzt"><h2>${T(L[i].alle ? "ALLE singen jetzt!" : "JETZT IHR! Singt:")}</h2><div class="zeile">${esc(L[i].t)}</div></div>`; }
   else if (dran(i + 1)) top = `<div class="card lied bald"><h2>${T("Gleich seid ihr dran:")}</h2><div class="zeile">${esc(L[i + 1].t)}</div></div>`;
-  else if (i < 0) top = `<div class="card lied"><h2>${T("Gleich singen wir zusammen!")}</h2><p>${T("Wenn eure Zeile kommt, wird das Handy grün. Dann singt ihr eure Zeile laut.")}</p></div>`;
+  else if (i < 0) top = `<div class="card lied"><h2>${T("Musikalische Pause!")}</h2><p>${T("Gleich singen wir zusammen. Unten seht ihr eure Zeilen.")}</p><p>${T("Wenn eure Zeile kommt, wird das Handy grün. Dann singt ihr eure Zeile laut.")}</p></div>`;
   else top = `<div class="card lied"><h2>${T("Hört zu, gleich kommt ihr wieder.")}</h2><div class="zeile mut">${esc(L[i].t)}</div></div>`;
   return top + `<div class="card"><h3>${esc(LIED.titel)}</h3><ol class="liedl">${L.map((z, k) => `<li class="${dran(k) ? "mein" : ""} ${k === i ? "cur" : ""}">${esc(z.t)}${z.alle ? ` <span class="small">(${T1("alle")})</span>` : mine.includes(k) ? ` <span class="small">(${T1("ihr")})</span>` : ""}</li>`).join("")}</ol></div>`;
 }

@@ -342,9 +342,10 @@ async function liedStart() {
   const n = Math.max(f.length, frei.length);
   for (let k = 0; k < n && f.length; k++) { const id = f[k % f.length], i = frei[k % frei.length]; (z[id] = z[id] || []).includes(i) || z[id].push(i); }
   Object.values(z).forEach(a => a.sort((x, y) => x - y));
-  await DB.update(P("pub"), { lied: { on: true, i: -1, z, t: DB.now() } });
+  await DB.update(P("pub"), { lied: { on: true, i: -1, play: false, z, t: DB.now() } });
 }
 async function liedGo(i) { await DB.update(P("pub/lied"), { i: Math.max(-1, Math.min(window.LIED.zeilen.length, i)) }); }
+async function liedPlay() { await DB.update(P("pub/lied"), { play: true }); }
 async function liedEnd() { await DB.set(P("pub/lied"), null); }
 
 async function resetGame() {
@@ -440,5 +441,5 @@ function stonePicker(el, stones, max, picked, onChange) {
 }
 
 window.M = { C, GAME, P, DB, BERUFE, ROLLEN, SABO_TEXT, PH, TORE, $, esc, shuffle, rid, up, fname, left, mmss, fresh,
-  ownerLogin, deal, frageFor, darfBauen, autoRollen, rollenFor, zerstoerbar, faellt, changeRole, go, next, arrest, resetGame, addTime, stopTime, addBots, removeBots, autopilot, stonePicker, liedStart, liedGo, liedEnd };
+  ownerLogin, deal, frageFor, darfBauen, autoRollen, rollenFor, zerstoerbar, faellt, changeRole, go, next, arrest, resetGame, addTime, stopTime, addBots, removeBots, autopilot, stonePicker, liedStart, liedGo, liedPlay, liedEnd };
 })();

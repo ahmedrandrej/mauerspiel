@@ -1,6 +1,8 @@
 /* Russische Übersetzung für das Handy (Anzeige: Deutsch + Russisch). */
 window.RU = {
   t: {
+    "Musikalische Pause!": "Музыкальная пауза!",
+    "Gleich singen wir zusammen. Unten seht ihr eure Zeilen.": "Сейчас споём вместе. Внизу ваши строчки.",
     "Wunderbar gesungen!": "Чудесно спели!",
     "ALLE singen jetzt!": "ВСЕ поют сейчас!",
     "JETZT IHR! Singt:": "СЕЙЧАС ВЫ! Пойте:",
