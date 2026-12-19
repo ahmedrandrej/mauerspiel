@@ -163,12 +163,13 @@ function nachtView() {
   if (p.phase === "spione" && r.role === "spion") {
     const a = S.act;
     let h = `<div class="card"><h2>${T("Spione, ihr seid dran")}</h2><p>${T("Wählt eins: Steine zerstören oder eine Familie sabotieren.")}</p>${t}`;
+    if (a) h += `<div class="ans ok" style="margin:10px 0">✓ ${T("Erledigt! Eure Aktion ist gespeichert.")}</div>`;
     if (a) h += `<div class="hint">${T1("Gewählt:")} <b>${a.t === "steine" ? a.s.length + " ✕" : a.koerper ? "👆" : esc(fname(S.fam[a.z]))}</b>. ${T1("Ihr könnt es ändern, bis die Zeit um ist.")}</div>`;
     h += `<div class="row" style="margin-top:10px"><button id="mS" class="${ui.mode === "steine" ? "" : "sec"}">${T1("Steine zerstören")}</button><button id="mF" class="${ui.mode === "sab" ? "" : "sec"}">${T1("Familie sabotieren")}</button></div></div>`;
     if (ui.mode === "steine" && p.variant === "tablet") h += `<div class="card"><p>${T("Steht leise auf, geht nach vorne und tippt 3 Steine direkt an der Leinwand an. Dann leise zurück auf euren Platz.")}</p></div>`;
     else if (ui.mode === "steine") h += `<div class="card"><p>${T("Tippt die Steine an.")} (${C.steineProSpion})</p><div class="picker" id="pk"></div><button class="wide red" id="sendS" style="margin-top:10px">${T1("Diese Steine zerstören")}</button></div>`;
     if (ui.mode === "sab" && p.sabmode === "koerper") h += `<div class="card"><p>${T("Geht leise zu der Familie, die ihr sabotieren wollt, und tippt beide sanft auf die Schulter. Dann leise zurück auf euren Platz.")}</p><button class="wide red" id="sendK">${T1("Ja, wir sabotieren durch Antippen")}</button></div>`;
-    else if (ui.mode === "sab") h += `<div class="card"><p>${T("Welche Familie sabotiert ihr? Sie darf morgen nicht abstimmen. Ist es der Prophet oder ein Wächter, verliert er seine nächste Nacht.")}</p>${famList([me.fid, ...Object.keys(S.fam).filter(id => (r.mates || []).includes(fname(S.fam[id])))], a && a.t === "sab" ? a.z : null)}</div>`;
+    else if (ui.mode === "sab") h += `<div class="card"><p>${T("Welche Familie sabotiert ihr? Sie darf morgen nicht abstimmen. Ist es der Prophet oder ein Wächter, verliert er seine nächste Nacht.")}</p>${famList([me.fid, ...Object.keys(S.fam).filter(id => (r.mates || []).includes(fname(S.fam[id])))], ui.sabSel || (a && a.t === "sab" ? a.z : null))}${ui.sabSel ? `<button class="wide red" id="sendF" style="margin-top:10px">${T1("Diese Familie sabotieren – bestätigen")}</button>` : ""}</div>`;
     return h;
   }
   if (p.phase === "prophet" && r.role === "prophet") {
@@ -279,11 +280,12 @@ app.addEventListener("click", async e => {
     if (b.id === "sendK") { await DB.set(P("act/" + p.round + "/" + me.fid), { t: "sab", koerper: true }); ui.mode = null; render(); return; }
     if (b.dataset.bau !== undefined) { if (S.act && S.act.bau !== undefined && S.act.bau !== null) return; await DB.update(P("act/" + p.round + "/" + me.fid), { bau: +b.dataset.bau }); return; }
     if (b.id === "tipp") { await DB.update(P("act/" + p.round + "/" + me.fid), { tipp: true }); return; }
+    if (b.id === "sendF") { if (!ui.sabSel) return; await DB.set(P("act/" + p.round + "/" + me.fid), { t: "sab", z: ui.sabSel }); ui.mode = null; ui.sabSel = null; render(); return; }
     if (b.id === "sendS") { if (!ui.sel.length) return; await DB.set(P("act/" + p.round + "/" + me.fid), { t: "steine", s: ui.sel.slice(0, C.steineProSpion) }); ui.mode = null; ui.sel = []; render(); return; }
     if (b.dataset.f) {
       const z = b.dataset.f;
       if (p.phase === "abstimmung") { await DB.set(P("votes/" + p.round + "/" + me.fid), z); return; }
-      if (p.phase === "spione" && r.role === "spion") { await DB.set(P("act/" + p.round + "/" + me.fid), { t: "sab", z }); ui.mode = null; return; }
+      if (p.phase === "spione" && r.role === "spion") { ui.sabSel = z; render(); return; }
       if (p.phase === "prophet" && r.role === "prophet") { await DB.set(P("act/" + p.round + "/" + me.fid), { t: "seher", z }); return; }
       if (p.phase === "waechter" && r.role === "waechter") { if (z === S.lastGuard) return; await DB.set(P("act/" + p.round + "/" + me.fid), { t: "wache", z }); return; }
     }

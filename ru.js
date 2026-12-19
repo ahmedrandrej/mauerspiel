@@ -1,6 +1,8 @@
 /* Russische Übersetzung für das Handy (Anzeige: Deutsch + Russisch). */
 window.RU = {
   t: {
+    "Diese Familie sabotieren – bestätigen": "Саботировать эту семью – подтвердить",
+    "Erledigt! Eure Aktion ist gespeichert.": "Готово! Ваше действие сохранено.",
     "Musikalische Pause!": "Музыкальная пауза!",
     "Gleich singen wir zusammen. Unten seht ihr eure Zeilen.": "Сейчас споём вместе. Внизу ваши строчки.",
     "Wunderbar gesungen!": "Чудесно спели!",

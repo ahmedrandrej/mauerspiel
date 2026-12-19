@@ -397,11 +397,12 @@ function onPub(p) {
 }
 /* ---------- Lied-Spiel ---------- */
 let liedAudio = null;
+setInterval(() => { if (ready) M.liedTick(S.pub); }, 300);
 function liedShow(p, old) {
   const l = p.lied, was = old && old.lied && old.lied.on, L = LIED.zeilen;
   $("lied").classList.toggle("on", !!(l && l.on));
   if (!l || !l.on) { if (liedAudio) { liedAudio.pause(); liedAudio = null; } $("liedVid").innerHTML = ""; $("lied").classList.remove("vid"); return; }
-  if (ready && !was) { hush(); K.ambience(null); K.chime(); }
+  if (ready && !was) { hush(); K.ambience(null); K.chime(); M.liedTaktReset(); }
   const spielt = !!(old && old.lied && old.lied.play);
   if (ready && l.play && !spielt && LIED.video) { $("lied").classList.add("vid"); $("liedVid").innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(LIED.video)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`; }
   else if (ready && l.play && !spielt) { const a = new Audio("musik/lied.mp3"); a.volume = Math.min(1, VOL); a.play().then(() => { liedAudio = a; }).catch(() => {}); }

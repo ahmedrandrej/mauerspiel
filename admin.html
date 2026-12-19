@@ -83,7 +83,8 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
         <h3>Musikalische Pause: O du fröhliche</h3>
         <p class="small mut" id="liedInfo">Die Zeilen werden zufällig auf die angemeldeten Handys verteilt. Das Handy wird grün, wenn die Familie dran ist. Das Spiel selbst bleibt dabei stehen.</p>
         <div class="row"><button id="liedStart">Lied starten</button><button id="liedPlay">▶ Musik starten</button><button class="sec" id="liedEnd">Lied beenden</button></div>
-        <div class="row" id="liedCtl" style="margin-top:6px"><button class="sec" id="liedBack">◀ Zurück</button><button id="liedNext" style="flex:1">Nächste Zeile ▶</button></div>
+        <div class="row" id="liedCtl" style="margin-top:6px"><button class="sec" id="liedBack">◀ Zurück</button><button id="liedNext" style="flex:1">Nächste Zeile ▶</button><button class="sec" id="liedAuto">Automatisch</button></div>
+        <p class="small mut" id="liedTaktInfo"></p>
       </div>
       <div class="card" id="monBox">
         <h3 id="monT">Diese Nacht</h3>
@@ -137,6 +138,10 @@ function render() {
   $("liedCtl").hidden = !ld; $("liedEnd").hidden = !ld;
   $("liedStart").textContent = ld ? "Neu verteilen" : "1. Lied starten (Text verteilen)";
   $("liedPlay").hidden = !ld || !!p.lied.play;
+  if (liedHatTakt === null && typeof liedTaktCheck === "function") { liedHatTakt = false; liedTaktCheck(); }
+  $("liedAuto").hidden = !ld || !p.lied.play || !liedHatTakt;
+  $("liedAuto").textContent = ld && p.lied.auto ? "Automatisch: an" : "Automatisch: aus"; $("liedAuto").classList.toggle("on", !!(ld && p.lied.auto));
+  $("liedTaktInfo").textContent = liedHatTakt ? "Takt ist gespeichert: Die Zeilen laufen automatisch mit der Musik. Du kannst trotzdem jederzeit „Nächste Zeile“ tippen." : "Noch kein Takt gespeichert. Einmal das ganze Lied mit „Nächste Zeile“ mittippen und dann „Lied beenden“. Ab dann laufen die Zeilen automatisch.";
   $("liedInfo").innerHTML = ld ? (p.lied.i < 0 ? (p.lied.play ? "Musik läuft. Tippe „Nächste Zeile“, sobald die erste Zeile gesungen wird." : "Alle haben ihren Text. Erkläre kurz, dann tippe „Musik starten“.") : p.lied.i >= LZ.length ? "Lied ist zu Ende. Tippe „Lied beenden“." : "Jetzt: <b>" + esc(LZ[p.lied.i].t) + "</b>") : "Die Zeilen werden zufällig auf die angemeldeten Handys verteilt. Das Handy wird grün, wenn die Familie dran ist. Das Spiel selbst bleibt dabei stehen.";
   const av = Object.assign({ voice: true, sound: true, vol: 0.9 }, p.av);
   $("avVoice").textContent = av.voice ? "Stimme: an" : "Stimme: aus"; $("avVoice").classList.toggle("on", av.voice);
@@ -204,9 +209,11 @@ document.querySelectorAll("[data-vol]").forEach(b => b.onclick = act(() => { con
 document.querySelectorAll("[data-test]").forEach(b => b.onclick = act(() => pubSet({ test: { k: b.dataset.test, t: DB.now() } })));
 $("liedStart").onclick = act(() => M.liedStart());
 $("liedPlay").onclick = act(() => M.liedPlay());
-$("liedEnd").onclick = act(() => M.liedEnd());
-$("liedNext").onclick = act(() => M.liedGo(((S.pub.lied && S.pub.lied.i) ?? -1) + 1));
-$("liedBack").onclick = act(() => M.liedGo(((S.pub.lied && S.pub.lied.i) ?? 0) - 1));
+$("liedEnd").onclick = act(async () => { await M.liedEnd(); liedTaktCheck(); });
+$("liedNext").onclick = act(() => M.liedGo(((S.pub.lied && S.pub.lied.i) ?? -1) + 1, true));
+$("liedBack").onclick = act(() => M.liedGo(((S.pub.lied && S.pub.lied.i) ?? 0) - 1, true));
+$("liedAuto").onclick = act(() => M.liedAuto(!(S.pub.lied && S.pub.lied.auto)));
+var liedHatTakt = null; var liedTaktCheck = () => DB.get(P("priv/liedTakt")).then(t => { liedHatTakt = !!(t && t.length === window.LIED.zeilen.length); render(); });
 $("botAdd").onclick = act(() => M.addBots(5));
 $("botDel").onclick = act(() => M.removeBots());
 document.querySelectorAll("[data-st]").forEach(b => b.onclick = act(async () => {

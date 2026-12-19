@@ -105,6 +105,17 @@ const BERUFE = [
   ["Hirte", "Ihr bringt die Schafe zum Schaftor. (Neh 3,1)"],
   ["Fischer", "Ihr verkauft Fische am Fischtor. (Neh 3,3)"]
 ];
+// Spuren für die Hinweise des Tages: verraten den Beruf nicht direkt, man muss nachdenken
+const SPUR = {
+  Priester: "Fäden von weißem Leinen", Levit: "Weihrauch", Goldschmied: "Goldstaub", Salbenmischer: "duftendes Salböl",
+  Tempeldiener: "Asche vom Altarfeuer", Torhüter: "ein großer Schlüssel", Kaufmann: "eine kleine Waage mit Gewichten",
+  Sänger: "eine gerissene Harfensaite", Steinhauer: "feine Steinsplitter", Steinträger: "tiefe Fußspuren wie von schwerer Last",
+  Maurer: "frischer Mörtel", Zimmermann: "Sägespäne", Silberschmied: "glänzende Silberspäne", Kalkbrenner: "weißer Kalkstaub",
+  Ziegelmacher: "roter Lehm", Holzfäller: "Rinde und Harz", Schmied: "Ruß und Eisenspäne", Koch: "Reste von Linsensuppe",
+  Bäcker: "Mehlstaub", Wasserträger: "nasse Fußspuren und ein Wasserkrug", Schreiber: "Tintenflecke", Seiler: "Hanffasern",
+  Hirte: "Schafwolle", Fischer: "Fischschuppen"
+};
+const spur = b => SPUR[b] || ("Spuren von einem " + b);
 const ROLLEN = {
   spion: { name: "Spione", farbe: "#d8342c", text: "Ihr seid Spione von Sanballat. Niemand darf es wissen. In jeder Nacht wählt ihr: entweder " + C.steineProSpion + " Steine der Mauer zerstören oder eine Familie sabotieren. Am Tag tut ihr so, als wärt ihr Bauleute. Euer Ausweis ist echt, ihr dürft ihn zeigen. Ihr gewinnt, wenn die Mauer fällt." },
   prophet: { name: "Prophet", farbe: "#8a6ad8", text: "Gott zeigt euch die Wahrheit. In jeder Nacht wählt ihr eine Familie auf dem Handy. Ihr seht sofort: ehrlich oder Spion. Am Tag dürft ihr das erzählen. Aber Vorsicht: Die Spione wollen euch sabotieren." },
@@ -180,10 +191,10 @@ function finalize(roles, fam) {
   const used = [...new Set(ids.map(i => roles[i].beruf))];
   const free = shuffle(used.filter(b => !spyB.includes(b)));
   const hints = [];
-  hints[1] = free.length >= 2 ? `Ein Bote hat die Feinde in der Nacht beobachtet. Kein Spion-Paar ist ${free[0]} oder ${free[1]}.` : "Die Spione sind unter euch. Hört gut zu!";
-  hints[2] = spyB[0] ? `Am Tor lagen Spuren im Sand. Ein Spion-Paar ist ${spyB[0]}.` : "Heute gibt es keinen Hinweis.";
-  hints[3] = free.length >= 4 ? `Kein Spion-Paar ist ${free[2]} oder ${free[3]}.` : (free[2] ? `Kein Spion-Paar ist ${free[2]}.` : "Heute gibt es keinen Hinweis.");
-  hints[4] = spyB[1] ? `Ein Spion-Paar ist ${spyB[1]}.` : (spyB[0] ? `Ein Spion-Paar ist ${spyB[0]}.` : "Heute gibt es keinen Hinweis.");
+  hints[1] = free.length >= 2 ? `Ein Bote war in der Nacht nah an den Spionen. Diese Spuren hatten sie NICHT an sich: ${spur(free[0])} und ${spur(free[1])}.` : "Die Spione sind unter euch. Hört gut zu!";
+  hints[2] = spyB[0] ? `Am Tor wurde in der Nacht etwas gefunden: ${spur(spyB[0])}. Wer arbeitet damit?` : "Heute gibt es keinen Hinweis.";
+  hints[3] = free.length >= 4 ? `Die Wächter sagen: ${spur(free[2])} und ${spur(free[3])} stammen von ehrlichen Bauleuten.` : (free[2] ? `Die Wächter sagen: ${spur(free[2])} stammt von ehrlichen Bauleuten.` : "Heute gibt es keinen Hinweis.");
+  hints[4] = spyB[1] ? `Wieder lag etwas am Tor: ${spur(spyB[1])}.` : (spyB[0] ? `Wieder lag etwas am Tor: ${spur(spyB[0])}.` : "Heute gibt es keinen Hinweis.");
   return { roles, hints };
 }
 async function deal() {
@@ -247,7 +258,7 @@ async function go(phase, expectSeq) {
   const res = await DB.tx(P("pub"), p => {
     if (!p || p.seq !== pub0.seq) return undefined;
     p.phase = phase; p.seq++; p.round = round; p.startAt = DB.now();
-    p.dur = def.dur ? C.zeiten[def.dur] : 0;
+    p.dur = def.dur ? C.zeiten[def.dur] + (phase === "spione" && p.variant === "tablet" ? 30 : 0) : 0;
     if (phase === "schlaf") { p.reveal = null; p.morning = null; p.hint = null; }
     Object.assign(p, pre);
     return p;
@@ -344,12 +355,42 @@ async function liedStart() {
   Object.values(z).forEach(a => a.sort((x, y) => x - y));
   await DB.update(P("pub"), { lied: { on: true, i: -1, play: false, z, t: DB.now() } });
 }
-async function liedGo(i) { await DB.update(P("pub/lied"), { i: Math.max(-1, Math.min(window.LIED.zeilen.length, i)) }); }
-async function liedPlay() { await DB.update(P("pub/lied"), { play: true }); }
-async function liedEnd() { await DB.set(P("pub/lied"), null); }
+async function liedGo(i, vonHand) {
+  i = Math.max(-1, Math.min(window.LIED.zeilen.length, i));
+  const upd = { i };
+  if (vonHand) {
+    const l = (await DB.get(P("pub/lied"))) || {};
+    // von Hand mittippen = Takt lernen (nur vorwärts, Musik läuft, Automatik aus)
+    if (l.play && !l.auto && l.t0 && i === (l.i ?? -1) + 1 && i < window.LIED.zeilen.length) upd["neu/" + i] = DB.now() - l.t0;
+    if (i < (l.i ?? -1)) upd.auto = false;
+  }
+  await DB.update(P("pub/lied"), upd);
+}
+async function liedAuto(an) { await DB.update(P("pub/lied"), { auto: !!an }); }
+async function liedPlay() {
+  const takt = await DB.get(P("priv/liedTakt"));
+  await DB.update(P("pub/lied"), { play: true, t0: DB.now(), i: -1, neu: null, auto: !!(takt && takt.length === window.LIED.zeilen.length) });
+}
+async function liedEnd() {
+  const l = await DB.get(P("pub/lied"));
+  const n = window.LIED.zeilen.length, neu = l && l.neu;
+  if (neu && Array.from({ length: n }, (_, k) => neu[k]).every(v => typeof v === "number")) await DB.set(P("priv/liedTakt"), Array.from({ length: n }, (_, k) => neu[k]));
+  await DB.set(P("pub/lied"), null);
+}
+// läuft auf der Leinwand: Zeilen im gelernten Takt weiterschalten
+let liedTakt = null, liedBusy = false;
+function liedTick(pub) {
+  const l = pub && pub.lied;
+  if (!l || !l.on || !l.play || !l.auto || !l.t0 || liedBusy) return;
+  if (!liedTakt) { liedBusy = true; DB.get(P("priv/liedTakt")).then(t => { liedTakt = t || []; liedBusy = false; }); return; }
+  const dt = DB.now() - l.t0; let k = -1;
+  liedTakt.forEach((t, j) => { if (dt >= t) k = j; });
+  if (k > (l.i ?? -1)) { liedBusy = true; DB.update(P("pub/lied"), { i: k }).finally(() => { liedBusy = false; }); }
+}
 
 async function resetGame() {
-  await DB.update(P(), { pub: fresh(), fam: null, famcode: null, famdev: null, roles: null, priv: null, act: null, votes: null });
+  const takt = await DB.get(P("priv/liedTakt")); // gelernter Lied-Takt bleibt erhalten
+  await DB.update(P(), { pub: fresh(), fam: null, famcode: null, famdev: null, roles: null, priv: takt ? { liedTakt: takt } : null, act: null, votes: null });
 }
 
 /* Autopilot: läuft auf Leinwand und Admin. Schaltet getaktete Phasen weiter,
@@ -441,5 +482,5 @@ function stonePicker(el, stones, max, picked, onChange) {
 }
 
 window.M = { C, GAME, P, DB, BERUFE, ROLLEN, SABO_TEXT, PH, TORE, $, esc, shuffle, rid, up, fname, left, mmss, fresh,
-  ownerLogin, deal, frageFor, darfBauen, autoRollen, rollenFor, zerstoerbar, faellt, changeRole, go, next, arrest, resetGame, addTime, stopTime, addBots, removeBots, autopilot, stonePicker, liedStart, liedGo, liedPlay, liedEnd };
+  ownerLogin, deal, frageFor, darfBauen, autoRollen, rollenFor, zerstoerbar, faellt, changeRole, go, next, arrest, resetGame, addTime, stopTime, addBots, removeBots, autopilot, stonePicker, liedStart, liedGo, liedPlay, liedEnd, liedAuto, liedTick, liedTaktReset: () => { liedTakt = null; } };
 })();
