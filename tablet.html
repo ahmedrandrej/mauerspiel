@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iPad · Die Mauer von Jerusalem</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+body{background:var(--night);min-height:100vh;padding:20px}
+main{max-width:760px;margin:0 auto;display:grid;gap:14px}
+.ctr{text-align:center}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:420px;margin:0 auto}
+.pad button{min-height:80px;font:800 34px Cinzel,serif;background:#2a3360;color:#fff}
+#disp{font:800 56px/1 Cinzel,serif;letter-spacing:.3em;text-align:center;min-height:64px;color:var(--gold)}
+.timer{font:800 34px Cinzel,serif;text-align:center}
+.card{background:#141a36;border-color:#2a3360}
+
+.list button{background:#222a52;min-height:58px;font-size:19px}
+.demo{background:#5a3a8a;color:#fff;border-radius:10px;padding:8px 12px;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <div id="demo" class="demo" hidden>Testmodus</div>
+  <div id="app"><div class="card" style="max-width:440px;margin:0 auto">
+    <h2>iPad vorne</h2><p class="small mut">Einmal das Admin-Passwort eingeben. Danach zeigt das iPad nur noch die Code-Eingabe für die Spione.</p>
+    <input id="pw" type="password" placeholder="Admin-Passwort" autocomplete="current-password"><p class="err" id="perr"></p><button id="lg" class="wide">Starten</button>
+  </div></div>
+</main>
+<script src="config.js"></script>
+<script>if(window.MAUER_CONFIG.firebase){document.write('<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-auth-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-database-compat.js"><\/script>')}</script>
+<script src="core.js"></script>
+<script>
+{
+const { C, P, DB, PH, $, esc, up, fname, left, mmss, stonePicker } = M;
+const PWKEY = "mauer-pw-" + M.GAME;
+const S = { pub: null, fam: {}, roles: {} };
+let code = "", who = null, mode = null, sel = [], msg = "", msgT = 0;
+const app = $("app");
+if (DB.demo) $("demo").hidden = false;
+
+function active() { const p = S.pub; return p && p.phase === "spione" && p.variant === "tablet"; }
+function reset() { code = ""; who = null; mode = null; sel = []; }
+function render() {
+  const p = S.pub; if (!p) return;
+  if (!active()) { reset(); app.innerHTML = `<div class="card ctr"><h2>Die Mauer von Jerusalem</h2><p style="font:800 48px Cinzel,serif">${up(p.stones)} Steine</p><p class="mut">${p.variant === "tablet" ? "Das iPad ist bereit für die Spione in der Nacht." : "Gerade zerstören die Spione per Handy. Das iPad wird nicht gebraucht."}</p></div>`; return; }
+  const t = `<div class="timer">${mmss(left(p))}</div>`;
+  if (msg && Date.now() < msgT) { app.innerHTML = `<div class="card ctr"><h2>${esc(msg)}</h2><p>Geht leise zurück auf euren Platz.</p>${t}</div>`; return; }
+  if (!who) {
+    app.innerHTML = `<div class="card ctr"><h2>Spione: Code eingeben</h2>${t}<div id="disp">${"•".repeat(code.length)}</div></div>
+      <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join("")}<button data-k="x" class="sec">⌫</button><button data-k="0">0</button><button data-k="ok">OK</button></div>
+      <p class="err ctr" id="er"></p>`;
+    return;
+  }
+  const r = S.roles[who];
+  let h = `<div class="card"><h2>${esc(fname(S.fam[who]))}</h2><p>Wählt <b>eins</b>: ${C.steineProSpion} Steine zerstören <b>oder</b> eine Familie sabotieren.</p>${t}
+    <div class="row"><button id="mS" class="${mode === "steine" ? "" : "sec"}">Steine zerstören</button><button id="mF" class="${mode === "sab" ? "" : "sec"}">Familie sabotieren</button><button class="sec" id="cancel">Abbrechen</button></div></div>`;
+  if (mode === "steine") h += `<div class="card"><div class="picker" id="pk"></div><button class="wide red" id="sendS" style="margin-top:12px">Diese Steine zerstören</button></div>`;
+  if (mode === "sab") {
+    const mates = (r.mates || []);
+    const ids = Object.keys(S.fam).filter(id => id !== who && S.fam[id].st !== "haft" && !mates.includes(fname(S.fam[id]))).sort((a, b) => (S.fam[a].n || 99) - (S.fam[b].n || 99));
+    h += `<div class="card"><div class="list">${ids.map(id => `<button data-f="${id}">${esc(fname(S.fam[id]))}</button>`).join("")}</div></div>`;
+  }
+  app.innerHTML = h;
+  if ($("pk")) stonePicker($("pk"), p.stones || [], C.steineProSpion, sel, s => { sel = s; });
+}
+function done(t) { msg = t; msgT = Date.now() + 3500; reset(); render(); setTimeout(render, 3600); }
+app.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "lg") { $("perr").textContent = ""; try { await start($("pw").value); } catch (err) { $("perr").textContent = err.message; } return; }
+  const p = S.pub; if (!active()) return;
+  const k = b.dataset.k;
+  if (k) {
+    if (k === "x") code = code.slice(0, -1);
+    else if (k === "ok") {
+      const id = Object.keys(S.roles).find(i => S.roles[i].code === code);
+      if (id && S.roles[id].role === "spion" && S.fam[id] && S.fam[id].st !== "haft") { who = id; mode = null; sel = []; }
+      else { code = ""; render(); $("er").textContent = "Dieser Code passt nicht. Nochmal versuchen."; return; }
+    } else if (code.length < 4) code += k;
+    render(); return;
+  }
+  if (b.id === "mS") { mode = "steine"; render(); return; }
+  if (b.id === "mF") { mode = "sab"; render(); return; }
+  if (b.id === "cancel") { reset(); render(); return; }
+  if (b.id === "sendS" && sel.length) { await DB.set(P("act/" + p.round + "/" + who), { t: "steine", s: sel.slice(0, C.steineProSpion) }); done("Erledigt!"); return; }
+  if (b.dataset.f) { await DB.set(P("act/" + p.round + "/" + who), { t: "sab", z: b.dataset.f }); done("Erledigt!"); return; }
+});
+async function start(pw) {
+  await M.ownerLogin(pw); localStorage.setItem(PWKEY, pw);
+  DB.on(P("pub"), v => { const ch = !S.pub || !v || S.pub.phase !== v.phase; S.pub = v; if (ch || !who) render(); });
+  DB.on(P("fam"), v => { S.fam = v || {}; if (!who) render(); });
+  DB.on(P("roles"), v => { S.roles = v || {}; });
+  setInterval(() => { const el = document.querySelector(".timer"); if (el && S.pub) el.textContent = mmss(left(S.pub)); }, 1000);
+}
+(async () => { await DB.init(); const pw = localStorage.getItem(PWKEY); if (pw) { try { await start(pw); } catch (e) {} } })();
+}
+</script>
+</body>
+</html>

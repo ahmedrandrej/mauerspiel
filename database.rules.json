@@ -1,0 +1,76 @@
+{
+  "rules": {
+    "secret": {
+      "$g": { ".read": false, ".write": "auth != null && !data.exists()" }
+    },
+    "g": {
+      "$g": {
+        "owners": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && newData.val() === root.child('secret').child($g).val()"
+          }
+        },
+        "pub": {
+          ".read": true,
+          ".write": "auth != null && root.child('g').child($g).child('owners').child(auth.uid).exists()"
+        },
+        "fam": {
+          ".read": true,
+          ".write": "auth != null && root.child('g').child($g).child('owners').child(auth.uid).exists()",
+          "$fid": {
+            ".write": "auth != null && !data.exists() && newData.child('name').isString() && newData.child('name').val().length <= 40"
+          }
+        },
+        "famcode": {
+          ".read": "auth != null && root.child('g').child($g).child('owners').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('g').child($g).child('owners').child(auth.uid).exists()",
+          "$fid": {
+            ".read": "auth != null && root.child('g').child($g).child('famdev').child($fid).child(auth.uid).exists()",
+            ".write": "auth != null && !data.exists() && newData.isString()"
+          }
+        },
+        "famdev": {
+          ".read": true,
+          ".write": "auth != null && root.child('g').child($g).child('owners').child(auth.uid).exists()",
+          "$fid": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && newData.val() === root.child('g').child($g).child('famcode').child($fid).val()"
+            }
+          }
+        },
+        "roles": {
+          ".read": "auth != null && root.child('g').child($g).child('owners').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('g').child($g).child('owners').child(auth.uid).exists()",
+          "$fid": {
+            ".read": "auth != null && root.child('g').child($g).child('famdev').child($fid).child(auth.uid).exists()"
+          }
+        },
+        "priv": {
+          ".read": "auth != null && root.child('g').child($g).child('owners').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('g').child($g).child('owners').child(auth.uid).exists()"
+        },
+        "act": {
+          ".read": "auth != null && root.child('g').child($g).child('owners').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('g').child($g).child('owners').child(auth.uid).exists()",
+          "$r": {
+            "$fid": {
+              ".read": "auth != null && root.child('g').child($g).child('famdev').child($fid).child(auth.uid).exists()",
+              ".write": "auth != null && root.child('g').child($g).child('famdev').child($fid).child(auth.uid).exists() && root.child('g').child($g).child('pub/round').val() + '' === $r"
+            }
+          }
+        },
+        "votes": {
+          ".read": "auth != null && root.child('g').child($g).child('owners').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('g').child($g).child('owners').child(auth.uid).exists()",
+          "$r": {
+            "$fid": {
+              ".read": "auth != null && root.child('g').child($g).child('famdev').child($fid).child(auth.uid).exists()",
+              ".write": "auth != null && root.child('g').child($g).child('famdev').child($fid).child(auth.uid).exists() && root.child('g').child($g).child('pub/phase').val() === 'abstimmung'"
+            }
+          }
+        }
+      }
+    }
+  }
+}

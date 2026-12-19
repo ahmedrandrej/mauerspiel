@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Die Mauer von Jerusalem</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+body{padding:12px}
+main{max-width:1100px;margin:0 auto;display:grid;gap:12px}
+.bar{position:sticky;top:0;z-index:5;background:#120d0af2;border-bottom:1px solid var(--line);padding:10px 0;display:grid;gap:8px}
+.now{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.now h2{margin:0}
+#tm{font:800 30px Cinzel,serif}
+#next{font-size:20px;min-height:58px;flex:1 1 260px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{color:var(--mut);font-size:13px}
+td select{min-height:38px;font-size:14px;padding:0 6px}
+td button{min-height:36px;font-size:14px;padding:0 10px}
+.r-spion{color:#ff8a78;font-weight:700}.r-prophet{color:#b89af0;font-weight:700}.r-waechter{color:#7ab8f0;font-weight:700}
+.on{outline:3px solid #fff}
+.mon li{margin:4px 0}
+.tb{display:grid;grid-template-columns:minmax(0,1fr) 3em;gap:8px;align-items:center;margin:4px 0}
+.tb .b{height:14px;background:var(--red);border-radius:4px}
+.links a{color:var(--gold);font-weight:700;margin-right:14px}
+.demo{background:#5a3a8a;color:#fff;border-radius:10px;padding:8px 12px;font-size:14px}
+@media(max-width:600px){.hide-s{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <div id="demo" class="demo" hidden>Testmodus: alles läuft nur in diesem Browser. Zum Testen mehrere Tabs öffnen (Leinwand, Handy, iPad).</div>
+  <div id="login" class="card" style="max-width:440px">
+    <h1>Admin</h1>
+    <p class="small mut">Beim allerersten Mal legst du hier das Passwort fest. Danach nur noch eingeben.</p>
+    <input id="pw" type="password" placeholder="Admin-Passwort" autocomplete="current-password">
+    <p class="err" id="perr"></p>
+    <button id="lg" class="wide">Anmelden</button>
+  </div>
+  <div id="ui" hidden>
+    <div class="bar">
+      <div class="now"><h2 id="phn"></h2><span id="tm"></span></div>
+      <div class="row">
+        <button id="next"></button>
+        <button class="sec" data-add="60">+1 Min</button>
+        <button class="sec" data-add="-30">−30 s</button>
+        <button class="sec" id="stopT">Timer stopp</button>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>Einstellungen</h3>
+        <p class="small mut">Steine zerstören die Spione</p>
+        <div class="row"><button class="sec" data-var="handy">per Handy</button><button class="sec" data-var="tablet">am iPad vorne</button></div>
+        <p class="small mut">Abstimmung</p>
+        <div class="row"><button class="sec" data-vote="raum">im Raum (Schlangen)</button><button class="sec" data-vote="handy">per Handy</button></div>
+        <p class="small mut">Springen zu Phase</p>
+        <div class="row"><select id="jump" style="flex:1"></select><button class="sec" id="jgo">Los</button></div>
+      </div>
+      <div class="card">
+        <h3>Mauer und Challenge</h3>
+        <div class="row"><span id="st" style="font:800 26px Cinzel,serif"></span><button class="sec" data-st="-1">Stein −1</button><button class="sec" data-st="1">Stein +1</button><button class="sec" data-st="2">+2</button></div>
+        <p class="small mut">Challenge: Frauen gegen Männer</p>
+        <div class="row"><button class="sec" id="chal">Challenge jetzt einschieben</button></div>
+        <div class="row" style="margin-top:6px"><span>Frauen <b id="sf">0</b></span><button class="sec" data-sc="f,1">+1</button><button class="sec" data-sc="f,-1">−1</button><span style="margin-left:10px">Männer <b id="sm">0</b></span><button class="sec" data-sc="m,1">+1</button><button class="sec" data-sc="m,-1">−1</button></div>
+        <p class="small mut">Text auf der Leinwand</p>
+        <div class="row"><input id="txt" placeholder="z. B. Frage 3: Wie viele Tage dauerte der Bau?" style="flex:1"><button class="sec" id="txtGo">Zeigen</button><button class="sec" id="txtX">Weg</button></div>
+      </div>
+      <div class="card" id="monBox">
+        <h3 id="monT">Diese Nacht</h3>
+        <ul class="mon" id="mon"></ul>
+      </div>
+      <div class="card" id="urteil">
+        <h3>Urteil</h3>
+        <div id="tally"></div>
+        <div class="row" style="margin-top:8px"><select id="arr" style="flex:1"></select><button class="red" id="arrGo">Verhaften und aufdecken</button></div>
+        <p class="small mut">Spion verhaftet: Steine kommen zurück. Unschuldig: Steine fallen.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h3 style="margin:0">Familien (<span id="fc">0</span>)</h3><button id="deal">Rollen verteilen und starten</button></div>
+      <p class="small mut" id="dealHint">Wenn alle angemeldet sind: Rollen verteilen. Danach kannst du Rollen hier noch ändern. Wer später kommt, wird automatisch Bauleute.</p>
+      <div class="scroll"><table><thead><tr><th>Nr</th><th>Familie</th><th class="hide-s">Handys</th><th>Rolle</th><th>Beruf</th><th class="hide-s">iPad-Code</th><th>Status</th><th></th></tr></thead><tbody id="ft"></tbody></table></div>
+    </div>
+    <div class="card links">
+      <h3>Seiten</h3>
+      <p><a href="leinwand.html" target="_blank">Leinwand (Beamer)</a><a href="tablet.html" target="_blank">iPad vorne</a><a href="index.html" target="_blank">Handy-Seite (Gäste)</a></p>
+      <div class="row"><button class="sec" id="endW">Ende: Mauer steht</button><button class="red" id="reset">Neues Spiel (alles löschen)</button></div>
+    </div>
+  </div>
+</main>
+<script src="config.js"></script>
+<script>if(window.MAUER_CONFIG.firebase){document.write('<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-auth-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-database-compat.js"><\/script>')}</script>
+<script src="core.js"></script>
+<script>
+{
+const { C, P, DB, ROLLEN, PH, $, esc, up, fname, left, mmss } = M;
+const S = { pub: null, fam: {}, roles: {}, act: {}, votes: {}, dev: {}, late: {} };
+const PWKEY = "mauer-pw-" + M.GAME;
+if (DB.demo) $("demo").hidden = false;
+$("jump").innerHTML = Object.entries(PH).map(([k, v]) => `<option value="${k}">${esc(v.t)}</option>`).join("");
+
+function render() {
+  const p = S.pub; if (!p) return;
+  const def = PH[p.phase] || {};
+  $("phn").textContent = def.t + (p.phase !== "lobby" ? " · Runde " + p.round : "");
+  let nx = def.next; if (p.phase === "challenge") nx = p.back || "markt";
+  $("next").textContent = p.phase === "lobby" ? "Rollen verteilen und starten ▶" : nx ? "Weiter: " + PH[nx].t + " ▶" : "Spiel ist zu Ende";
+  $("next").disabled = !nx;
+  document.querySelectorAll("[data-var]").forEach(b => b.classList.toggle("on", b.dataset.var === p.variant));
+  document.querySelectorAll("[data-vote]").forEach(b => b.classList.toggle("on", b.dataset.vote === p.vote));
+  $("st").textContent = up(p.stones) + " Steine";
+  $("sf").textContent = (p.score && p.score.f) || 0; $("sm").textContent = (p.score && p.score.m) || 0;
+  $("deal").hidden = !!p.rolesOut; $("dealHint").hidden = !!p.rolesOut;
+  // Familien
+  const ids = Object.keys(S.fam).sort((a, b) => (S.fam[a].n || 999) - (S.fam[b].n || 999) || (S.fam[a].t || 0) - (S.fam[b].t || 0));
+  $("fc").textContent = ids.length;
+  const roleSel = (id, r) => `<select data-role="${id}">${Object.entries(ROLLEN).map(([k, v]) => `<option value="${k}" ${r === k ? "selected" : ""}>${v.name}</option>`).join("")}</select>`;
+  $("ft").innerHTML = ids.map(id => {
+    const f = S.fam[id], r = S.roles[id];
+    const status = [f.st === "haft" ? '<span class="badge red">verhaftet</span>' : "", f.sab === p.round ? '<span class="badge blue">sabotiert</span>' : ""].join(" ");
+    return `<tr><td>${f.n || ""}</td><td>${esc(f.name)}</td><td class="hide-s">${Object.keys(S.dev[id] || {}).length}</td>
+      <td class="r-${r ? r.role : ""}">${r ? roleSel(id, r.role) : "–"}</td><td>${r ? esc(r.beruf) : ""}</td><td class="hide-s">${r && r.role === "spion" ? esc(r.code) : ""}</td><td>${status}</td>
+      <td>${p.rolesOut ? "" : `<button class="sec" data-del="${id}">Entfernen</button>`}</td></tr>`;
+  }).join("") || `<tr><td colspan="8" class="mut">Noch niemand angemeldet. Öffne die Leinwand: dort ist der QR-Code.</td></tr>`;
+  // Nacht-Übersicht
+  const A = S.act[p.round] || {};
+  const line = (role) => ids.filter(id => S.roles[id] && S.roles[id].role === role && S.fam[id].st !== "haft").map(id => {
+    const a = A[id];
+    let t = "– noch nichts";
+    if (a) t = a.t === "steine" ? `✓ ${a.s.length} Steine` : a.t === "sab" ? `✓ sabotiert ${esc(fname(S.fam[a.z]))}` : a.t === "seher" ? `✓ fragt nach ${esc(fname(S.fam[a.z]))}` : `✓ beschützt ${esc(fname(S.fam[a.z]))}`;
+    if ((role === "prophet" || role === "waechter") && S.fam[id].sab === p.round - 1) t = "sabotiert, darf nicht";
+    return `<li><b>${ROLLEN[role].name}</b> ${esc(fname(S.fam[id]))}: ${t}</li>`;
+  }).join("");
+  $("mon").innerHTML = p.rolesOut ? line("spion") + line("prophet") + line("waechter") : "<li class='mut'>Startet nach dem Verteilen der Rollen.</li>";
+  $("monT").textContent = "Nacht " + p.round;
+  // Urteil
+  const V = S.votes[p.round] || {}, cnt = {};
+  Object.values(V).forEach(z => cnt[z] = (cnt[z] || 0) + 1);
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]), mx = top.length ? top[0][1] : 1;
+  $("tally").innerHTML = p.vote === "handy" ? (top.length ? top.slice(0, 8).map(([z, c]) => `<div>${esc(fname(S.fam[z]))}</div><div class="tb"><div class="b" style="width:${c / mx * 100}%"></div><span>${c}</span></div>`).join("") : "<p class='mut small'>Noch keine Stimmen.</p>") : "<p class='mut small'>Abstimmung im Raum: Wähle die Familie mit der längsten Schlange.</p>";
+  const keep = $("arr").value;
+  $("arr").innerHTML = `<option value="">Familie wählen …</option>` + ids.filter(id => S.fam[id].st !== "haft").map(id => `<option value="${id}" ${id === keep ? "selected" : ""}>${esc(fname(S.fam[id]))}${cnt[id] ? " (" + cnt[id] + " Stimmen)" : ""}</option>`).join("");
+}
+setInterval(() => { const p = S.pub; if (p) $("tm").textContent = p.dur ? mmss(left(p)) : ""; }, 500);
+
+const act = fn => async e => { const b = e.currentTarget; b.disabled = true; try { await fn(b); } catch (err) { alertBox(err.message || String(err)); } b.disabled = false; render(); };
+function alertBox(t) { $("dealHint").hidden = false; $("dealHint").textContent = t; $("dealHint").classList.add("err"); }
+async function pubSet(obj) { await DB.update(P("pub"), obj); }
+
+$("next").onclick = act(() => M.next());
+$("deal").onclick = act(() => M.deal());
+document.querySelectorAll("[data-add]").forEach(b => b.onclick = act(() => M.addTime(+b.dataset.add)));
+$("stopT").onclick = act(() => M.stopTime());
+document.querySelectorAll("[data-var]").forEach(b => b.onclick = act(() => pubSet({ variant: b.dataset.var })));
+document.querySelectorAll("[data-vote]").forEach(b => b.onclick = act(() => pubSet({ vote: b.dataset.vote })));
+$("jgo").onclick = act(() => M.go($("jump").value));
+$("chal").onclick = act(() => M.go("challenge"));
+document.querySelectorAll("[data-st]").forEach(b => b.onclick = act(async () => {
+  const d = +b.dataset.st, s = (S.pub.stones || []).slice();
+  for (let k = 0; k < Math.abs(d); k++) { if (d > 0) { const i = s.lastIndexOf(0); if (i >= 0) s[i] = 1; } else { const i = s.indexOf(1); if (i >= 0) s[i] = 0; } }
+  await pubSet({ stones: s, over: up(s) <= C.faellt ? "spione" : null });
+}));
+document.querySelectorAll("[data-sc]").forEach(b => b.onclick = act(async () => { const [k, d] = b.dataset.sc.split(","); const sc = Object.assign({ f: 0, m: 0 }, S.pub.score); sc[k] = Math.max(0, sc[k] + +d); await pubSet({ score: sc }); }));
+$("txtGo").onclick = act(() => pubSet({ text: $("txt").value.slice(0, 200) }));
+$("txtX").onclick = act(() => { $("txt").value = ""; return pubSet({ text: "" }); });
+$("arrGo").onclick = act(async () => { const id = $("arr").value; if (!id) return; await M.arrest(id); });
+$("endW").onclick = act(() => pubSet({ over: "bauleute", phase: "ende", seq: (S.pub.seq || 0) + 1, dur: 0 }));
+$("ft").addEventListener("change", async e => { const s = e.target.closest("[data-role]"); if (s) { await M.changeRole(s.dataset.role, s.value); } });
+$("ft").addEventListener("click", async e => { const b = e.target.closest("[data-del]"); if (!b) return; const id = b.dataset.del; await DB.update(P(), { ["fam/" + id]: null, ["famdev/" + id]: null, ["famcode/" + id]: null, ["roles/" + id]: null }); });
+let rsArm = 0;
+$("reset").onclick = act(async b => {
+  if (!rsArm) { rsArm = 1; b.textContent = "Wirklich alles löschen? Nochmal klicken"; setTimeout(() => { rsArm = 0; $("reset").textContent = "Neues Spiel (alles löschen)"; }, 4000); return; }
+  rsArm = 0; b.textContent = "Neues Spiel (alles löschen)"; await M.resetGame();
+});
+
+async function login(pw) {
+  await M.ownerLogin(pw);
+  localStorage.setItem(PWKEY, pw);
+  $("login").hidden = true; $("ui").hidden = false;
+  DB.on(P("pub"), v => { S.pub = v; render(); });
+  DB.on(P("fam"), v => { S.fam = v || {}; render(); });
+  DB.on(P("famdev"), v => { S.dev = v || {}; render(); });
+  DB.on(P("roles"), v => { S.roles = v || {}; render(); });
+  DB.on(P("act"), v => { S.act = v || {}; render(); });
+  DB.on(P("votes"), v => { S.votes = v || {}; render(); });
+  M.autopilot(S);
+}
+$("lg").onclick = async () => { $("perr").textContent = ""; try { await login($("pw").value); } catch (e) { $("perr").textContent = e.message; } };
+$("pw").onkeydown = e => { if (e.key === "Enter") $("lg").click(); };
+(async () => {
+  await DB.init();
+  const pw = localStorage.getItem(PWKEY);
+  if (pw) { try { await login(pw); } catch (e) {} }
+})();
+}
+</script>
+</body>
+</html>

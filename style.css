@@ -1,0 +1,36 @@
+:root{color-scheme:dark;--bg:#1a1410;--card:#2a2019;--line:#4a3a2c;--ink:#fff6e6;--mut:#d8c6a8;--gold:#e6b450;--gold2:#c9952f;--red:#e0453b;--blue:#4a9ae0;--violet:#9a7ae6;--night:#0b1026}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 "Source Sans 3",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.1;margin:0 0 .4em}
+h1{font-size:30px}h2{font-size:24px}h3{font-size:19px}
+p{margin:.4em 0}
+button,.btn{font:700 17px/1 "Source Sans 3",sans-serif;color:#1d1209;background:var(--gold);border:0;border-radius:12px;padding:0 18px;min-height:48px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+button:hover{filter:brightness(1.08)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.sec{background:#4a3a2c;color:var(--ink)}
+button.red{background:var(--red);color:#fff}
+button.blue{background:var(--blue);color:#fff}
+button.wide{width:100%}
+button:disabled{opacity:.45;cursor:default;filter:none}
+input,select{font:16px "Source Sans 3",sans-serif;color:var(--ink);background:#120d0a;border:2px solid var(--line);border-radius:10px;padding:0 12px;min-height:48px;width:100%}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.err{color:#ffb0a8;font-weight:600;min-height:1.2em}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;background:#4a3a2c}
+.badge.red{background:var(--red);color:#fff}.badge.gold{background:var(--gold);color:#1d1209}.badge.blue{background:var(--blue);color:#fff}
+.list{display:grid;gap:8px}
+.list button{justify-content:flex-start;background:#3a2c20;color:var(--ink);text-align:left;font-weight:600;padding:10px 14px}
+.list button.sel{background:var(--gold);color:#1d1209}
+/* Steinauswahl auf dem Foto */
+.picker{overflow-x:auto;border-radius:12px;-webkit-overflow-scrolling:touch}
+.foto{position:relative;width:200%;aspect-ratio:1672/941}
+.foto img,.foto svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.foto polygon{fill:#fff;fill-opacity:0;stroke:#fff;stroke-opacity:.35;stroke-width:3;cursor:pointer}
+.foto polygon.sel{fill:#e0453b;fill-opacity:.7;stroke:#fff;stroke-opacity:1;stroke-width:6}
+.foto polygon.weg{fill:#000;fill-opacity:.75;stroke:none;cursor:default}
+.pz{margin:6px 2px 0}
+@media(min-width:700px){.foto{width:100%}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

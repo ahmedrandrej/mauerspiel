@@ -1,0 +1,333 @@
+/* Mauerspiel – gemeinsamer Kern: Datenbank (Firebase oder Testmodus), Spielregeln, Hilfen. */
+(function () {
+const C = window.MAUER_CONFIG;
+const GAME = C.spiel;
+const P = s => "g/" + GAME + (s ? "/" + s : "");
+
+/* ================= Datenbank ================= */
+function split(p) { return p.split("/").filter(Boolean); }
+function getIn(o, p) { for (const k of split(p)) { if (o == null || typeof o !== "object") return null; o = o[k]; } return o === undefined ? null : o; }
+function setIn(o, p, v) {
+  const ks = split(p); let x = o;
+  for (let i = 0; i < ks.length - 1; i++) { if (x[ks[i]] == null || typeof x[ks[i]] !== "object") x[ks[i]] = {}; x = x[ks[i]]; }
+  const last = ks[ks.length - 1];
+  if (v === null || v === undefined) delete x[last]; else x[last] = JSON.parse(JSON.stringify(v));
+}
+const clone = v => v == null ? null : JSON.parse(JSON.stringify(v));
+
+/* Testmodus: alles in localStorage, Tabs reden über BroadcastChannel. */
+function DemoDB() {
+  const KEY = "mauer-demo-db";
+  let tree = {};
+  try { tree = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  let bc = null; try { bc = new BroadcastChannel("mauer-demo"); } catch (e) {}
+  const subs = new Set();
+  let uid = new URLSearchParams(location.search).get("uid");
+  if (!uid) { try { uid = sessionStorage.getItem("mauer-uid"); } catch (e) {} }
+  if (!uid) { uid = "u" + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem("mauer-uid", uid); } catch (e) {} }
+  const fire = () => subs.forEach(s => { const v = getIn(tree, s.p), j = JSON.stringify(v); if (j !== s.last) { s.last = j; s.cb(clone(v)); } });
+  const commit = () => { try { localStorage.setItem(KEY, JSON.stringify(tree)); } catch (e) {} bc && bc.postMessage(1); fire(); };
+  const reload = () => { try { tree = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {} fire(); };
+  if (bc) bc.onmessage = reload;
+  addEventListener("storage", e => { if (e.key === KEY) reload(); });
+  // kleine Nachbildung der wichtigsten Firebase-Regeln
+  function check(p, v) {
+    let m = p.match(/^g\/[^/]+\/owners\/([^/]+)$/);
+    if (m && (m[1] !== uid || v !== getIn(tree, "secret/" + GAME))) throw new Error("PERMISSION_DENIED");
+    m = p.match(/^secret\//); if (m && getIn(tree, p) != null) throw new Error("PERMISSION_DENIED");
+    m = p.match(/^g\/[^/]+\/famdev\/([^/]+)\/([^/]+)$/);
+    if (m && !getIn(tree, P("owners/" + uid)) && v !== getIn(tree, P("famcode/" + m[1]))) throw new Error("PERMISSION_DENIED");
+  }
+  return {
+    demo: true, uid: () => uid,
+    async init() { return uid; },
+    now: () => Date.now(),
+    on(p, cb) { const s = { p, cb, last: undefined }; subs.add(s); setTimeout(() => { if (subs.has(s)) { s.last = JSON.stringify(getIn(tree, p)); cb(clone(getIn(tree, p))); } }, 0); return () => subs.delete(s); },
+    async get(p) { return clone(getIn(tree, p)); },
+    async set(p, v) { check(p, v); setIn(tree, p, v); commit(); },
+    async update(p, obj) { for (const k in obj) check(p + "/" + k, obj[k]); for (const k in obj) setIn(tree, p + "/" + k, obj[k]); commit(); },
+    async remove(p) { setIn(tree, p, null); commit(); },
+    async tx(p, fn) { const cur = clone(getIn(tree, p)); const nv = fn(cur); if (nv === undefined) return { committed: false, value: cur }; setIn(tree, p, nv); commit(); return { committed: true, value: clone(nv) }; },
+    wipe() { tree = {}; commit(); }
+  };
+}
+
+/* Echtbetrieb: Firebase Realtime Database mit anonymer Anmeldung. */
+function FireDB(cfg) {
+  let db, auth, offset = 0, uid = null;
+  return {
+    demo: false, uid: () => uid,
+    async init() {
+      firebase.initializeApp(cfg);
+      auth = firebase.auth(); db = firebase.database();
+      db.ref(".info/serverTimeOffset").on("value", s => { offset = s.val() || 0; });
+      const u = auth.currentUser || await new Promise(res => { const off = auth.onAuthStateChanged(x => { off(); res(x); }); });
+      uid = (u || (await auth.signInAnonymously()).user).uid;
+      return uid;
+    },
+    now: () => Date.now() + offset,
+    on(p, cb) { const r = db.ref(p); const h = r.on("value", s => cb(s.val()), e => { console.warn("Lesen verboten:", p, e && e.message); cb(null); }); return () => r.off("value", h); },
+    async get(p) { return (await db.ref(p).get()).val(); },
+    set: (p, v) => db.ref(p).set(v),
+    update: (p, obj) => db.ref(p).update(obj),
+    remove: p => db.ref(p).remove(),
+    async tx(p, fn) { const r = await db.ref(p).transaction(cur => { const v = fn(clone(cur)); return v === undefined ? undefined : v; }); return { committed: r.committed, value: r.snapshot.val() }; }
+  };
+}
+
+const DB = C.firebase ? FireDB(C.firebase) : DemoDB();
+
+/* ================= Spielinhalte ================= */
+const BERUFE = [
+  ["Priester", "Die Priester bauten das Schaftor. (Neh 3,1)"],
+  ["Levit", "Leviten bauten mit an der Mauer. (Neh 3,17)"],
+  ["Goldschmied", "Goldschmiede bauten mit an der Mauer. (Neh 3,8)"],
+  ["Salbenmischer", "Salbenmischer bauten mit an der Mauer. (Neh 3,8)"],
+  ["Tempeldiener", "Tempeldiener bauten am Ofel mit. (Neh 3,26)"],
+  ["Torhüter", "Torhüter wurden eingesetzt, als die Mauer stand. (Neh 7,1)"],
+  ["Kaufmann", "Händler bauten am Schaftor. (Neh 3,32)"]
+];
+const ROLLEN = {
+  spion: { name: "Spione", farbe: "#d8342c", text: "Ihr seid Spione von Sanballat. Niemand darf es wissen. In jeder Nacht wählt ihr: entweder " + C.steineProSpion + " Steine der Mauer zerstören oder eine Familie sabotieren. Am Tag tut ihr so, als wärt ihr Bauleute. Euer Ausweis ist echt, ihr dürft ihn zeigen. Ihr gewinnt, wenn die Mauer fällt." },
+  prophet: { name: "Prophet", farbe: "#8a6ad8", text: "Gott zeigt euch die Wahrheit. In jeder Nacht wählt ihr eine Familie auf dem Handy. Ihr seht sofort: ehrlich oder Spion. Am Tag dürft ihr das erzählen. Aber Vorsicht: Die Spione wollen euch sabotieren." },
+  waechter: { name: "Wächter", farbe: "#3a8ad8", text: "Ihr stellt Wachen auf, wie in Nehemia 4. In jeder Nacht wacht ihr nach den Spionen auf und wählt eine Familie. Wollten die Spione genau diese Familie sabotieren, habt ihr sie geheilt. Ihr dürft nicht zwei Nächte hintereinander dieselbe Familie wählen." },
+  bau: { name: "Bauleute", farbe: "#c9952f", text: "Ihr seid treue Bauleute von Jerusalem. Nachts schlaft ihr (Augen zu). Am Tag redet ihr mit anderen, zeigt euren Ausweis, sucht die Spione und helft bei der Challenge. Ihr gewinnt, wenn die Mauer steht." }
+};
+const SABO_TEXT = "Ihr wurdet in der Nacht sabotiert. Heute arbeitet ihr nicht: Ihr dürft heute nicht abstimmen.";
+
+/* Phasen. auto = geht nach Ablauf der Zeit von selbst weiter. */
+const PH = {
+  lobby:        { t: "Anmeldung",                next: "rollen" },
+  rollen:       { t: "Rollen ansehen",           next: "schlaf" },
+  schlaf:       { t: "Die Nacht beginnt",        next: "spione",       night: 1, dur: "schlaf", auto: 1 },
+  spione:       { t: "Nacht: Spione",            next: "prophet",      night: 1, dur: "spione", auto: 1 },
+  prophet:      { t: "Nacht: Prophet",           next: "waechter",     night: 1, dur: "prophet", auto: 1 },
+  waechter:     { t: "Nacht: Wächter",           next: "morgen",       night: 1, dur: "waechter", auto: 1 },
+  morgen:       { t: "Morgen",                   next: "hinweis" },
+  hinweis:      { t: "Hinweis des Tages",        next: "markt" },
+  markt:        { t: "Marktplatz",               next: "anklage",      dur: "markt" },
+  anklage:      { t: "Verdacht äußern",          next: "verteidigung", dur: "anklage" },
+  verteidigung: { t: "Gericht: Verteidigung",    next: "abstimmung",   dur: "verteidigung" },
+  abstimmung:   { t: "Abstimmung",               next: "ergebnis",     dur: "abstimmung" },
+  ergebnis:     { t: "Urteil",                   next: "schlaf" },
+  challenge:    { t: "Challenge",                next: null },
+  ende:         { t: "Spielende",                next: null }
+};
+
+/* ================= Hilfen ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rid = () => Math.random().toString(36).slice(2, 8);
+const up = st => (st || []).reduce((a, b) => a + (b ? 1 : 0), 0);
+const fname = f => f ? (f.n ? f.n + " · " : "") + f.name : "?";
+const fresh = () => ({ phase: "lobby", seq: 1, round: 1, startAt: 0, dur: 0, stones: Array(C.steine).fill(1), variant: "handy", vote: "raum", score: { f: 0, m: 0 }, text: "" });
+function left(pub) { if (!pub || !pub.dur) return 0; return Math.max(0, Math.ceil((pub.startAt + pub.dur * 1000 - DB.now()) / 1000)); }
+const mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+
+/* ================= Admin-Anmeldung ================= */
+async function ownerLogin(pw) {
+  pw = String(pw || "").trim(); if (pw.length < 4) throw new Error("Das Passwort braucht mindestens 4 Zeichen.");
+  try { await DB.set(P("owners/" + DB.uid()), pw); return "ok"; } catch (e) {}
+  try { await DB.set("secret/" + GAME, pw); } catch (e) { throw new Error("Falsches Passwort."); }
+  await DB.set(P("owners/" + DB.uid()), pw);
+  const pub = await DB.get(P("pub")); if (!pub) await DB.set(P("pub"), fresh());
+  return "neu";
+}
+
+/* ================= Rollen verteilen ================= */
+function finalize(roles, fam) {
+  // Mit-Spione, Augenzeugen-Hinweise und Hinweise des Tages aus den Rollen berechnen
+  const ids = Object.keys(roles);
+  const spies = ids.filter(i => roles[i].role === "spion");
+  const honest = ids.filter(i => roles[i].role !== "spion");
+  ids.forEach(i => { delete roles[i].mates; delete roles[i].zeuge; });
+  spies.forEach(i => { roles[i].mates = spies.filter(j => j !== i).map(j => fname(fam[j])); });
+  const bau = shuffle(ids.filter(i => roles[i].role === "bau"));
+  const nz = Math.min(5, Math.floor(bau.length / 4));
+  bau.slice(0, nz).forEach(i => { const c = shuffle(honest.filter(j => j !== i))[0]; if (c) roles[i].zeuge = c; });
+  const spyB = [...new Set(spies.map(i => roles[i].beruf))];
+  const free = shuffle(BERUFE.map(b => b[0]).filter(b => !spyB.includes(b)));
+  const hints = [];
+  hints[1] = free.length >= 2 ? `Ein Bote hat die Feinde in der Nacht beobachtet. Kein Spion-Paar ist ${free[0]} oder ${free[1]}.` : "Die Spione sind unter euch. Hört gut zu!";
+  hints[2] = spyB[0] ? `Am Tor lagen Spuren im Sand. Ein Spion-Paar ist ${spyB[0]}.` : "Heute gibt es keinen Hinweis.";
+  hints[3] = free.length >= 4 ? `Kein Spion-Paar ist ${free[2]} oder ${free[3]}.` : (free[2] ? `Kein Spion-Paar ist ${free[2]}.` : "Heute gibt es keinen Hinweis.");
+  hints[4] = spyB[1] ? `Ein Spion-Paar ist ${spyB[1]}.` : (spyB[0] ? `Ein Spion-Paar ist ${spyB[0]}.` : "Heute gibt es keinen Hinweis.");
+  return { roles, hints };
+}
+async function deal() {
+  const fam = (await DB.get(P("fam"))) || {};
+  const ids = Object.keys(fam).sort((a, b) => (fam[a].t || 0) - (fam[b].t || 0));
+  if (ids.length < 5) throw new Error("Es braucht mindestens 5 Familien.");
+  const ns = Math.min(C.spione, Math.max(1, Math.floor(ids.length / 5)));
+  const order = shuffle(ids);
+  const roles = {};
+  const berufe = shuffle(ids.map((_, k) => BERUFE[k % BERUFE.length][0]));
+  const codes = shuffle(Array.from({ length: 9000 }, (_, k) => 1000 + k)).slice(0, ids.length);
+  order.forEach((id, k) => { roles[id] = { role: k < ns ? "spion" : k === ns ? "prophet" : k === ns + 1 ? "waechter" : "bau", beruf: berufe[k], code: String(codes[k]) }; });
+  const upd = {};
+  ids.forEach((id, k) => { upd["fam/" + id + "/n"] = k + 1; fam[id].n = k + 1; });
+  const f = finalize(roles, fam);
+  for (const id in f.roles) upd["roles/" + id] = f.roles[id];
+  upd["priv/hints"] = f.hints;
+  upd["pub/rolesOut"] = true;
+  await DB.update(P(), upd);
+  await go("rollen");
+}
+async function changeRole(fid, role) {
+  const [roles, fam] = await Promise.all([DB.get(P("roles")), DB.get(P("fam"))]);
+  if (!roles || !roles[fid]) return;
+  roles[fid].role = role;
+  const f = finalize(roles, fam || {});
+  const upd = {}; for (const id in f.roles) upd["roles/" + id] = f.roles[id];
+  upd["priv/hints"] = f.hints;
+  await DB.update(P(), upd);
+}
+async function lateJoin(fid) { // Nachzügler bekommen Bauleute
+  const [fam, roles] = await Promise.all([DB.get(P("fam")), DB.get(P("roles"))]);
+  if (!fam || !fam[fid] || (roles && roles[fid])) return;
+  const n = Math.max(0, ...Object.values(fam).map(f => f.n || 0)) + 1;
+  const used = Object.values(roles || {}).map(r => r.code);
+  let code; do { code = String(1000 + Math.floor(Math.random() * 9000)); } while (used.includes(code));
+  const cnt = {}; Object.values(roles || {}).forEach(r => cnt[r.beruf] = (cnt[r.beruf] || 0) + 1);
+  const beruf = BERUFE.map(b => b[0]).sort((a, b) => (cnt[a] || 0) - (cnt[b] || 0))[0];
+  await DB.update(P(), { ["fam/" + fid + "/n"]: n, ["roles/" + fid]: { role: "bau", beruf, code } });
+}
+
+/* ================= Phasen ================= */
+async function go(phase, expectSeq) {
+  const pre = {};
+  const pub0 = await DB.get(P("pub"));
+  if (!pub0) return;
+  if (expectSeq && pub0.seq !== expectSeq) return;
+  let round = pub0.round || 1;
+  if (phase === "schlaf" && pub0.phase === "ergebnis") round++;
+  let sabUpd = null;
+  if (phase === "morgen") { const rn = await resolveNight(round, pub0); sabUpd = rn.sabUpd; delete rn.sabUpd; Object.assign(pre, rn); }
+  if (phase === "hinweis") { const h = await DB.get(P("priv/hints")); pre.hint = (h && h[Math.min(round, 4)]) || "Heute gibt es keinen Hinweis."; }
+  const def = PH[phase];
+  const res = await DB.tx(P("pub"), p => {
+    if (!p || p.seq !== pub0.seq) return undefined;
+    p.phase = phase; p.seq++; p.round = round; p.startAt = DB.now();
+    p.dur = def.dur ? C.zeiten[def.dur] : 0;
+    if (phase === "schlaf") { p.reveal = null; p.morning = null; p.hint = null; }
+    if (phase === "challenge") p.back = pub0.phase === "challenge" ? (pub0.back || "markt") : (PH[pub0.phase].next || "schlaf");
+    Object.assign(p, pre);
+    return p;
+  });
+  if (res.committed && sabUpd && Object.keys(sabUpd).length) await DB.update(P(), sabUpd);
+}
+async function next(expectSeq) {
+  const pub = await DB.get(P("pub")); if (!pub) return;
+  let nx = PH[pub.phase] && PH[pub.phase].next;
+  if (pub.phase === "challenge") nx = pub.back || "markt";
+  if (!nx) return;
+  if (pub.phase === "lobby") return deal();
+  await go(nx, expectSeq || pub.seq);
+}
+async function resolveNight(r, pub) {
+  const [act, roles, fam] = await Promise.all([DB.get(P("act/" + r)), DB.get(P("roles")), DB.get(P("fam"))]);
+  const A = act || {}, R = roles || {}, F = fam || {};
+  const ok = id => F[id] && F[id].st !== "haft";
+  const blocked = id => F[id] && F[id].sab === r - 1 && R[id] && (R[id].role === "prophet" || R[id].role === "waechter");
+  const stones = (pub.stones || []).slice();
+  const fallen = [], sab = [];
+  let guard = null;
+  for (const id in R) if (R[id].role === "waechter" && ok(id) && !blocked(id) && A[id] && A[id].t === "wache") guard = A[id].z;
+  for (const id in R) {
+    if (R[id].role !== "spion" || !ok(id) || !A[id]) continue;
+    const a = A[id];
+    if (a.t === "steine") (a.s || []).slice(0, C.steineProSpion).forEach(i => { if (stones[i]) { stones[i] = 0; fallen.push(i); } });
+    if (a.t === "sab" && ok(a.z) && !sab.includes(a.z)) sab.push(a.z);
+  }
+  const saved = guard && sab.includes(guard);
+  const hit = sab.filter(z => z !== guard);
+  const sabUpd = {}; hit.forEach(z => sabUpd["fam/" + z + "/sab"] = r);
+  const out = { stones, sabUpd, morning: { r, fallen, sab: hit.map(z => fname(F[z])), saved: !!saved } };
+  if (up(stones) <= C.faellt) out.over = "spione";
+  return out;
+}
+async function answerProphet(r, pfid, target) {
+  const roles = await DB.get(P("roles")); if (!roles || !roles[target]) return;
+  const fam = await DB.get(P("fam/" + target));
+  await DB.set(P("roles/" + pfid + "/vis/" + r), { z: target, name: fname(fam), spy: roles[target].role === "spion" });
+}
+async function arrest(fid) {
+  const [roles, fam, pub] = await Promise.all([DB.get(P("roles")), DB.get(P("fam")), DB.get(P("pub"))]);
+  if (!roles || !roles[fid] || !pub) return;
+  const spy = roles[fid].role === "spion";
+  const stones = (pub.stones || []).slice();
+  for (let c = 0, q = spy ? C.wiederaufbau : -C.wiederaufbau; q > 0 ? c < q : c > q; c += q > 0 ? 1 : -1) {
+    if (q > 0) { const i = stones.lastIndexOf(0); if (i >= 0) stones[i] = 1; }
+    else { const i = stones.indexOf(1); if (i >= 0) stones[i] = 0; }
+  }
+  fam[fid].st = "haft";
+  const spiesLeft = Object.keys(roles).filter(i => roles[i].role === "spion" && fam[i] && fam[i].st !== "haft").length;
+  const upd = {
+    ["fam/" + fid + "/st"]: "haft",
+    "pub/reveal": { fid, name: fname(fam[fid]), role: roles[fid].role, spy, t: DB.now() },
+    "pub/stones": stones
+  };
+  if (spiesLeft === 0) upd["pub/over"] = "bauleute";
+  else if (up(stones) <= C.faellt) upd["pub/over"] = "spione";
+  await DB.update(P(), upd);
+}
+async function addTime(sec) {
+  await DB.tx(P("pub"), p => { if (!p) return undefined; const l = left(p); p.startAt = DB.now(); p.dur = Math.max(0, l + sec); p.seq++; return p; });
+}
+async function stopTime() { await DB.tx(P("pub"), p => { if (!p) return undefined; p.dur = 0; p.seq++; return p; }); }
+async function resetGame() {
+  await DB.update(P(), { pub: fresh(), fam: null, famcode: null, famdev: null, roles: null, priv: null, act: null, votes: null });
+}
+
+/* Autopilot: läuft auf Leinwand und Admin. Schaltet getaktete Phasen weiter,
+   beantwortet den Propheten, gibt Nachzüglern eine Rolle. */
+function autopilot(state) {
+  let busy = false;
+  setInterval(async () => {
+    const pub = state.pub; if (!pub || busy) return;
+    const def = PH[pub.phase];
+    if (def && def.auto && pub.dur && left(pub) <= 0 && DB.now() > pub.startAt + pub.dur * 1000 + 600) {
+      busy = true; try { await go(def.next, pub.seq); } catch (e) { console.warn(e); } busy = false;
+    }
+  }, 500);
+  DB.on(P("act"), a => state.act = a || {});
+  setInterval(async () => {
+    const pub = state.pub, roles = state.roles, act = state.act; if (!pub || !roles || !act) return;
+    const A = act[pub.round] || {};
+    for (const id in A) if (A[id].t === "seher" && roles[id] && roles[id].role === "prophet" && !(roles[id].vis && roles[id].vis[pub.round])) {
+      roles[id].vis = roles[id].vis || {}; roles[id].vis[pub.round] = 1;
+      answerProphet(pub.round, id, A[id].z).catch(e => console.warn(e));
+    }
+    if (pub.rolesOut && state.fam) for (const id in state.fam) if (!roles[id] && !state.late[id]) { state.late[id] = 1; lateJoin(id).catch(e => console.warn(e)); }
+  }, 700);
+}
+
+/* ================= Steine auswählen (Handy und iPad): direkt auf dem Foto der Mauer ================= */
+const TORE = [];
+let stoneData = null;
+const loadStones = () => stoneData || (stoneData = fetch("mauer/stones.json").then(r => r.json()));
+function stonePicker(el, stones, max, picked, onChange) {
+  let sel = (picked || []).filter(i => stones[i]);
+  el.innerHTML = `<div class="foto"><img src="mauer/wall.jpg" alt=""><svg viewBox="0 0 1672 941" aria-label="Mauer"></svg></div><p class="small mut pz">Gewählt: <b class="pzn">0</b> von ${max}</p>`;
+  const svg = el.querySelector("svg"), pzn = el.querySelector(".pzn");
+  const draw = () => {
+    svg.querySelectorAll("polygon").forEach(pg => { const i = +pg.dataset.i; pg.setAttribute("class", stones[i] ? (sel.includes(i) ? "sel" : "") : "weg"); });
+    pzn.textContent = sel.length;
+  };
+  loadStones().then(data => {
+    svg.innerHTML = data.map((d, i) => `<polygon data-i="${i}" points="${d.p.map(q => q.join(",")).join(" ")}" role="button" aria-label="Stein ${i + 1}"></polygon>`).join("");
+    draw();
+  });
+  svg.onclick = e => {
+    const pg = e.target.closest("polygon"); if (!pg) return;
+    const i = +pg.dataset.i; if (!stones[i]) return;
+    if (sel.includes(i)) sel = sel.filter(x => x !== i); else if (sel.length < max) sel.push(i); else { sel.shift(); sel.push(i); }
+    draw(); onChange(sel.slice());
+  };
+  return () => sel.slice();
+}
+
+window.M = { C, GAME, P, DB, BERUFE, ROLLEN, SABO_TEXT, PH, TORE, $, esc, shuffle, rid, up, fname, left, mmss, fresh,
+  ownerLogin, deal, changeRole, go, next, arrest, resetGame, addTime, stopTime, autopilot, stonePicker };
+})();

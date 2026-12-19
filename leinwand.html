@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leinwand · Die Mauer von Jerusalem</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+html,body{height:100%;overflow:hidden}
+body{background:#000}
+#stage{position:fixed;inset:0;overflow:hidden}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity 1.6s,filter 1.6s}
+#bgMauer{background-image:url(bilder/mauer.jpg)}
+#bgMarkt{background-image:url(bilder/markt.jpg);opacity:0}
+body.markt #bgMarkt{opacity:1}
+#night{position:absolute;inset:0;background:radial-gradient(ellipse at 75% 15%,#1c2a5c88,#02040ef0 70%);opacity:0;transition:opacity 2.5s;pointer-events:none}
+#night .moon{position:absolute;right:24vw;top:6vh;width:11vh;height:11vh;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffbe8,#d8d0b0);box-shadow:0 0 12vh #fff6c070}
+#stars{position:absolute;inset:0 0 45% 0}
+#stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fffbe8;animation:tw 3s infinite alternate}
+@keyframes tw{from{opacity:.2}to{opacity:1}}
+body.nacht #night{opacity:1}
+body.nacht #bgMauer{filter:saturate(.4) brightness(.55)}
+/* Fallende Mauer (wall.js) */
+#wall{position:absolute;inset:0;transition:opacity 1.6s,filter 2.5s}
+#wall .mw-canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 38%;display:block}
+#wall.mw-ok ~ #night{background:radial-gradient(ellipse at 75% 15%,#1c2a5c66,#02040ecc 75%)}
+body.nacht #wall{filter:saturate(.45) brightness(.5)}
+body.markt #wall{opacity:0}
+/* Anzeigen */
+.hud{position:absolute;text-shadow:0 2px 14px #000,0 0 3px #000}
+#count{left:3vw;top:2.5vh}
+#count b{font:800 9vh/1 Cinzel,serif;display:block}
+#count span{font-size:2.3vh;font-weight:700}
+#timer{right:3vw;top:2vh;font:800 11vh/1 Cinzel,serif;display:none}
+#timer.on{display:block}#timer.low{color:#ffb4a8}
+#title{left:20vw;right:20vw;top:2.5vh;text-align:center}
+#title h1{font-size:6vh;margin:0}
+#title div{font-size:2.6vh;font-weight:700;color:var(--gold)}
+#cap{left:8vw;right:8vw;bottom:24vh;text-align:center;font:700 4.4vh/1.25 "Source Sans 3",sans-serif}
+#score{left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr auto 1fr;gap:2vw;align-items:center;padding:1.4vh 10vw 1.4vh 3vw;background:#120d0ae6;text-shadow:none}
+.side{display:flex;align-items:center;gap:1vw;font-size:2.4vh;font-weight:700}
+.side h3{font-size:3.4vh;margin:0}
+.side.r{justify-content:flex-end}
+.meter{flex:1;height:1.8vh;background:#ffffff22;border-radius:99px;overflow:hidden;display:flex}
+.meter i{display:block;height:100%;width:0;transition:width .6s}
+.l h3{color:var(--gold)}.l .meter i{background:linear-gradient(90deg,#c9952f,#f6d77c)}
+.r h3{color:#ff8a78}.r .meter{justify-content:flex-end}.r .meter i{background:linear-gradient(90deg,#ef6b4b,#a82020)}
+#round{font:800 3vh Cinzel,serif;color:var(--gold)}
+/* große Einblendungen */
+.ov{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:4vh 5vw;background:#000b}
+.ov.on{display:grid}
+body:has(#morning.on) #cap,body:has(#reveal.on) #cap,body:has(#over.on) #cap{visibility:hidden}
+.ov h2{font-size:9vh;margin:0 0 2vh}
+.ov p{font-size:3.6vh;max-width:32em;margin:0 auto 1.5vh}
+#lobby{background:linear-gradient(90deg,#000d,#0008)}
+#lobby .in{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5vw;align-items:center;text-align:left;max-width:92vw}
+#qr{background:#fff;padding:2.4vh;border-radius:2vh}
+#qr img,#qr canvas{display:block;width:44vh!important;height:44vh!important}
+#url{font-size:2.4vh;color:var(--mut);word-break:break-all;margin-top:1.5vh}
+#names{display:flex;flex-wrap:wrap;gap:.8vh;margin-top:2vh;max-height:34vh;overflow:hidden}
+#names span{background:#ffffff1c;border-radius:99px;padding:.6vh 1.4vh;font-size:2.2vh;font-weight:600}
+#jc{font:800 7vh Cinzel,serif;color:var(--gold)}
+#reveal .card{background:#1d1510ee;border:3px solid var(--gold);padding:5vh 6vw;border-radius:3vh}
+#reveal.spy .card{border-color:var(--red)}
+#reveal .big{font:800 8vh/1.1 Cinzel,serif}
+#reveal.spy .big{color:#ff8a78}
+#morning ul{list-style:none;padding:0;margin:0;font-size:4vh;font-weight:700}
+#morning li{margin:1.4vh 0}
+#tally{position:absolute;left:25vw;right:25vw;top:22vh;display:none;gap:1.4vh}
+#tally.on{display:grid}
+.tb{display:grid;grid-template-columns:14em minmax(0,1fr) 3em;gap:1vw;align-items:center;font-size:2.8vh;font-weight:700;text-shadow:0 2px 8px #000}
+.tb .bar{height:3.4vh;background:var(--red);border-radius:.6vh}
+#chal{position:absolute;left:0;right:0;top:22vh;display:none;justify-content:center;gap:8vw}
+#chal.on{display:flex}
+#chal div{text-align:center;text-shadow:0 2px 14px #000}
+#chal b{display:block;font:800 16vh/1 Cinzel,serif}
+#chal span{font:800 4.5vh Cinzel,serif}
+#over.lost h2{color:#ff8a78}#over.won h2{color:var(--gold)}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:#120d0aee;z-index:20}
+#start .card{width:min(440px,92vw);display:grid;gap:12px}
+#gear{position:fixed;right:10px;bottom:10px;z-index:15;opacity:.25;background:#4a3a2c;color:#fff;min-height:36px;font-size:14px}
+#gear:hover{opacity:1}
+#set{position:fixed;right:10px;bottom:56px;z-index:16;display:none;width:min(360px,92vw);gap:10px}
+#set.on{display:grid}
+.demo{position:fixed;left:10px;bottom:10px;z-index:15;background:#5a3a8a;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg" id="bgMauer"></div>
+  <div class="bg" id="bgMarkt"></div>
+  <div id="wall"></div>
+  <div id="night"><div id="stars"></div><div class="moon"></div></div>
+  <div class="hud" id="count"><b id="num">48</b><span id="sub"></span></div>
+  <div class="hud" id="title"><h1 id="ph"></h1><div id="round"></div></div>
+  <div class="hud" id="timer"></div>
+  <div class="hud" id="cap"></div>
+  <div id="tally"></div>
+  <div id="chal"><div><b id="cf">0</b><span>Frauen</span></div><div><b id="cm">0</b><span>Männer</span></div></div>
+  <div class="hud" id="score">
+    <div class="side l"><h3>Bauleute</h3><div class="meter"><i id="mB"></i></div><span id="tB"></span></div>
+    <div id="lead"></div>
+    <div class="side r"><span id="tS"></span><div class="meter"><i id="mS"></i></div><h3>Spione</h3></div>
+  </div>
+  <div class="ov" id="lobby"><div class="in"><div id="qr"></div><div><h2 style="font-size:7vh">Scannt den Code!</h2><p style="margin:0">Mit der Handy-Kamera. Meldet euch als Ehepaar an.</p><div id="url"></div><div style="margin-top:2vh"><span id="jc">0</span> <span style="font-size:3vh;font-weight:700">Familien angemeldet</span></div><div id="names"></div></div></div></div>
+  <div class="ov" id="morning"><div><h2>Es ist Morgen</h2><ul id="mlist"></ul></div></div>
+  <div class="ov" id="reveal"><div class="card"><p id="rv1"></p><div class="big" id="rv2"></div><p id="rv3"></p></div></div>
+  <div class="ov" id="over"><div><h2 id="ovh"></h2><p id="ovp"></p></div></div>
+</div>
+<button id="gear">Einstellungen</button>
+<div id="set" class="card">
+  <h3>Leinwand</h3>
+  <label class="small">Stimme<select id="vsel"></select></label>
+  <label class="small">Lautstärke<input id="vol" type="range" min="0" max="1" step="0.05" value="0.9"></label>
+  <div class="row"><button class="sec" id="tVoice">Stimme an</button><button class="sec" id="tSnd">Ton an</button><button class="sec" id="fs">Vollbild</button></div>
+  <div class="row"><button class="sec" id="testV">Stimme testen</button><button class="sec" id="testS">Schofar testen</button></div>
+</div>
+<div id="start"><div class="card">
+  <h2>Leinwand starten</h2>
+  <p class="small mut">Einmal klicken, damit Ton und Stimme laufen. Beim ersten Mal das Admin-Passwort eingeben.</p>
+  <input id="pw" type="password" placeholder="Admin-Passwort" autocomplete="current-password">
+  <p class="err" id="perr"></p>
+  <button id="go" class="wide">Start</button>
+</div></div>
+<script src="config.js"></script>
+<script>if(window.MAUER_CONFIG.firebase){document.write('<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-auth-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-database-compat.js"><\/script>')}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="core.js"></script>
+<script src="sound.js"></script>
+<script src="wall.js"></script>
+<script>
+{
+const { C, P, DB, ROLLEN, PH, $, esc, up, fname, left, mmss } = M;
+const K = KLANG;
+const S = { pub: null, fam: {}, roles: {}, votes: {}, late: {} };
+const PWKEY = "mauer-pw-" + M.GAME;
+let prev = null, voiceOn = true, ready = false;
+
+/* ---------- Stimme ---------- */
+const SS = window.speechSynthesis;
+let voice = null;
+function voices() {
+  if (!SS) return [];
+  const vs = SS.getVoices().filter(v => /^de/i.test(v.lang));
+  const score = v => (/natural|online|neural/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 3 : 0) + (/anna|katja|petra|helena|marlene|vicki/i.test(v.name) ? 2 : 0);
+  return vs.sort((a, b) => score(b) - score(a));
+}
+function fillVoices() {
+  const vs = voices(), saved = localStorage.getItem("mauer-voice");
+  $("vsel").innerHTML = vs.map(v => `<option ${v.name === saved ? "selected" : ""}>${esc(v.name)}</option>`).join("") || "<option>Keine deutsche Stimme gefunden</option>";
+  voice = vs.find(v => v.name === saved) || vs[0] || null;
+}
+if (SS) { fillVoices(); SS.onvoiceschanged = fillVoices; }
+$("vsel").onchange = () => { localStorage.setItem("mauer-voice", $("vsel").value); fillVoices(); };
+let sayTok = 0;
+function hush() { sayTok++; try { SS && SS.cancel(); } catch (e) {} }
+function say(t, keepCap) {
+  if (!keepCap) $("cap").textContent = t;
+  return new Promise(res => {
+    let done = false; const fin = () => { if (!done) { done = true; res(); } };
+    const est = Math.max(1500, t.length * 70);
+    if (!voiceOn || !SS) { setTimeout(fin, est); return; }
+    try { const u = new SpeechSynthesisUtterance(t); u.lang = "de-DE"; if (voice) u.voice = voice; u.rate = 0.93; u.pitch = 1; u.onend = fin; u.onerror = fin; SS.speak(u); setTimeout(fin, est * 2 + 3000); } catch (e) { setTimeout(fin, est); }
+  });
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function seq(list) { const my = ++sayTok; try { SS && SS.cancel(); } catch (e) {} for (const it of list) { if (my !== sayTok) return false; if (typeof it === "number") await sleep(it); else if (typeof it === "function") await it(); else await say(it); } return my === sayTok; }
+
+/* ---------- Mauer ---------- */
+MAUER.mount($("wall"), C.steine);
+let shown = null, holdFall = [];
+function wallUpdate(stones, animate) {
+  if (!shown || !animate) { MAUER.set(stones); shown = stones.slice(); return; }
+  stones.forEach((v, i) => { if (holdFall.includes(i)) return; if (shown[i] && !v) { MAUER.fall(i); K.thud(); } else if (!shown[i] && v) { MAUER.rise(i); K.clack(); } shown[i] = v; });
+}
+
+/* ---------- Anzeige ---------- */
+function stars() { let h = ""; for (let i = 0; i < 90; i++) h += `<i style="left:${(i * 137.5) % 100}%;top:${(i * 61.7) % 100}%;animation-delay:${(i % 7) * .4}s;opacity:${.3 + (i % 3) * .25}"></i>`; $("stars").innerHTML = h; }
+stars();
+let qrDone = false;
+function lobby() {
+  const url = new URL("index.html", location.href).href;
+  if (!qrDone && window.QRCode) { new QRCode($("qr"), { text: url, width: 512, height: 512, correctLevel: QRCode.CorrectLevel.M }); qrDone = true; }
+  $("url").textContent = url;
+  const names = Object.values(S.fam).sort((a, b) => (a.t || 0) - (b.t || 0)).map(f => f.name);
+  $("jc").textContent = names.length;
+  $("names").innerHTML = names.map(n => `<span>${esc(n)}</span>`).join("");
+}
+function render() {
+  const p = S.pub; if (!p) return;
+  const def = PH[p.phase] || {};
+  document.body.classList.toggle("nacht", !!def.night);
+  document.body.classList.toggle("markt", p.phase === "markt");
+  $("ph").textContent = def.t || "";
+  $("round").textContent = p.phase === "lobby" ? "" : "Runde " + p.round;
+  const n = up(shown || p.stones);
+  $("num").textContent = n;
+  $("sub").textContent = n > C.faellt ? `Steine stehen · noch ${n - C.faellt} bis zum Fall` : "Die Mauer ist gefallen";
+  $("lobby").classList.toggle("on", p.phase === "lobby");
+  if (p.phase === "lobby") lobby();
+  const spyIds = Object.keys(S.roles).filter(i => S.roles[i].role === "spion");
+  const caught = spyIds.filter(i => S.fam[i] && S.fam[i].st === "haft").length, ns = spyIds.length || C.spione;
+  const lost = Math.min(C.steine - up(p.stones), C.steine - C.faellt), maxL = C.steine - C.faellt;
+  $("tB").textContent = `${caught} von ${ns} Spionen gefasst`; $("tS").textContent = `${lost} von ${maxL} Steinen zerstört`;
+  $("mB").style.width = (caught / ns * 100) + "%"; $("mS").style.width = (lost / maxL * 100) + "%";
+  $("chal").classList.toggle("on", p.phase === "challenge");
+  $("cf").textContent = (p.score && p.score.f) || 0; $("cm").textContent = (p.score && p.score.m) || 0;
+  if (p.text !== undefined && p.text !== (prev && prev.text) && p.text) $("cap").textContent = p.text;
+  // Abstimmungsergebnis
+  const showT = p.vote === "handy" && p.phase === "ergebnis" && !p.reveal;
+  $("tally").classList.toggle("on", showT);
+  if (showT) {
+    const cnt = {}; Object.values(S.votes[p.round] || {}).forEach(z => cnt[z] = (cnt[z] || 0) + 1);
+    const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 6), mx = top.length ? top[0][1] : 1;
+    $("tally").innerHTML = top.length ? top.map(([z, c]) => `<div class="tb"><span>${esc(fname(S.fam[z]))}</span><div class="bar" style="width:${c / mx * 100}%"></div><span>${c}</span></div>`).join("") : `<div class="tb"><span>Keine Stimmen</span></div>`;
+  }
+}
+setInterval(() => {
+  const p = S.pub; if (!p) return;
+  const T = $("timer"), l = left(p);
+  T.classList.toggle("on", !!p.dur && p.phase !== "lobby");
+  T.textContent = mmss(l); T.classList.toggle("low", l <= 10);
+  if (p.dur && ready) {
+    if (l <= 5 && l > 0 && l !== S.lastTick) { S.lastTick = l; K.tick(); }
+    if (l === 0 && S.endedSeq !== p.seq && DB.now() < p.startAt + p.dur * 1000 + 3000) { S.endedSeq = p.seq; if (!PH[p.phase].auto) timeUp(p); }
+  }
+}, 250);
+function timeUp(p) {
+  if (p.phase === "markt") { K.schofar(); seq(["Die Marktzeit ist vorbei. Bitte setzt euch wieder hin."]); }
+  else { K.gong(); seq(["Die Zeit ist um."]); }
+}
+
+/* ---------- Phasenwechsel: Ton, Stimme, Bilder ---------- */
+async function onPhase(p) {
+  const tab = p.variant === "tablet";
+  $("morning").classList.remove("on"); $("reveal").classList.remove("on");
+  const ph = p.phase;
+  if (!PH[ph].night && ph !== "markt") K.ambience(null);
+  if (ph === "lobby") { $("cap").textContent = ""; return; }
+  if (ph === "rollen") return seq(["Willkommen in Jerusalem! Schaut jetzt auf euer Handy. Dort seht ihr euren Ausweis und eure geheime Rolle. Zeigt die geheime Rolle niemandem!"]);
+  if (ph === "schlaf") { K.ambience("nacht"); K.gong(); return seq([1200, "Es wird Nacht über Jerusalem. Alle gehen ruhig schlafen. Legt den Kopf auf die Arme und schließt die Augen."]); }
+  if (ph === "spione") return seq([p.round === 1 ? "Spione, öffnet die Augen. Auf eurem Handy seht ihr eure Mit-Spione." : "Spione, öffnet die Augen.",
+    tab ? "Steht leise auf, geht nach vorne zum iPad und gebt euren Code ein. Wählt: Steine zerstören oder eine Familie sabotieren. Dann leise zurück auf euren Platz." : "Wählt auf eurem Handy: Steine zerstören oder eine Familie sabotieren.", () => { $("cap").textContent = ""; }]);
+  if (ph === "prophet") return seq(["Spione, schließt die Augen.", 1500, "Prophet, öffne die Augen. Wähle auf deinem Handy eine Familie. Gott zeigt dir die Wahrheit.", () => { $("cap").textContent = ""; }]);
+  if (ph === "waechter") { return seq(["Prophet, schließe die Augen.", 1200, () => K.wecker(), 3400, "Wächter, wacht auf! Schaut euch um. Wählt auf dem Handy eine Familie, die ihr heute beschützt.", () => { $("cap").textContent = ""; }]); }
+  if (ph === "morgen") return morning(p);
+  if (ph === "hinweis") { K.gong(); return seq([800, "Hinweis des Tages: " + (p.hint || "")]); }
+  if (ph === "markt") { K.schofar(); await sleep(3400); K.ambience("markt"); return seq(["Marktzeit! Alle dürfen aufstehen und herumgehen. Zeigt eure Ausweise, stellt Fragen und findet heraus: Wer sind die Spione?"]); }
+  if (ph === "anklage") { K.schofar(); return seq([3400, "Jetzt dürft ihr euren Verdacht sagen. Wen verdächtigt ihr, und warum? Ein zweites Paar muss zustimmen. Höchstens drei Familien werden beschuldigt."]); }
+  if (ph === "verteidigung") { K.gong(); return seq([800, "Gericht! Die beschuldigten Familien kommen nach vorne. Jede Familie darf sich verteidigen: Warum seid ihr keine Spione?"]); }
+  if (ph === "abstimmung") { K.gong(); return seq([600, p.vote === "handy" ? "Abstimmung! Stimmt jetzt auf eurem Handy ab: Wer sind die Spione? Eine Stimme pro Familie." : "Abstimmung! Alle stehen auf und stellen sich hinter die Familie, die sie für Spione halten. Wer keinen verdächtigt, bleibt sitzen."]); }
+  if (ph === "ergebnis") { K.gong(); return seq([600, p.vote === "handy" ? "Die Stimmen sind gezählt. Wer wird verhaftet?" : "Stopp! Wir zählen die Schlangen. Wer wird verhaftet?"]); }
+  if (ph === "challenge") { K.fanfare(); return seq([1200, "Challenge! Frauen gegen Männer. Wer gewinnt, holt Steine zurück."]); }
+}
+async function morning(p) {
+  const m = p.morning || { fallen: [], sab: [] };
+  holdFall = (m.fallen || []).slice();
+  const ok = await seq(["Wächter, schließt die Augen.", 800, () => { document.body.classList.remove("nacht"); K.ambience(null); K.schofar(); }, 3600, () => K.chime(), "Es wird Morgen! Alle wachen auf und öffnen die Augen.", 600, "Was ist in der Nacht passiert?", () => K.drum(2.5), 2900]);
+  const fallNow = holdFall.slice(); holdFall = [];
+  for (const i of fallNow) { if (shown && shown[i]) { MAUER.fall(i); K.thud(); shown[i] = 0; render(); await sleep(750); } }
+  if (!ok) { if (S.pub) wallUpdate(S.pub.stones, false); return; }
+  const lines = [];
+  lines.push(fallNow.length ? `In der Nacht ${fallNow.length === 1 ? "ist ein Stein" : "sind " + fallNow.length + " Steine"} gefallen.` : "Kein Stein ist gefallen.");
+  (m.sab || []).forEach(n => lines.push(`${n} wurde sabotiert und arbeitet heute nicht.`));
+  if (m.saved) lines.push("Die Wächter haben in der Nacht eine Familie gerettet!");
+  if (!(m.sab || []).length && !m.saved) lines.push("Niemand wurde sabotiert.");
+  $("mlist").innerHTML = lines.map(l => `<li>${esc(l)}</li>`).join("");
+  $("morning").classList.add("on");
+  await seq(lines.slice());
+  if (p.over) showOver(p.over);
+}
+async function onReveal(rv) {
+  $("tally").classList.remove("on");
+  K.drum(3.2);
+  await seq([`Wir schauen, wer ${rv.name} wirklich ist …`]);
+  await sleep(1200);
+  const R = ROLLEN[rv.role] || ROLLEN.bau;
+  $("reveal").className = "ov on" + (rv.spy ? " spy" : "");
+  $("rv1").textContent = rv.name + " ist …";
+  $("rv2").textContent = rv.spy ? "SPION!" : R.name;
+  $("rv3").textContent = rv.spy ? "Gefasst! " + C.wiederaufbau + " Steine werden wieder aufgebaut." : "Unschuldig! " + C.wiederaufbau + " Steine fallen.";
+  if (rv.spy) K.fanfare(); else K.lose();
+  await seq([700, rv.name + (rv.spy ? " ist ein Spion! Gefasst! " + C.wiederaufbau + " Steine werden wieder aufgebaut." : " war unschuldig. Sie waren " + R.name + ". " + C.wiederaufbau + " Steine fallen.")]);
+  setTimeout(() => { if (S.pub && S.pub.over) showOver(S.pub.over); }, 1500);
+}
+function showOver(o) {
+  if (S.overShown === o) return; S.overShown = o;
+  const T = o === "spione" ? ["Die Mauer ist gefallen!", "Sanballats Spione haben gewonnen. Spione, steht auf!", "lost"] : ["Die Mauer steht!", "Die Bauleute haben gewonnen. Die Mauer wurde in 52 Tagen fertig, und sogar die Feinde merkten: Das hat Gott getan. (Nehemia 6,15–16)", "won"];
+  $("over").className = "ov on " + T[2]; $("ovh").textContent = T[0]; $("ovp").textContent = T[1];
+  o === "spione" ? K.lose() : K.fanfare();
+  setTimeout(() => seq([T[0] + " " + T[1].replace(/\(.*\)/, "")]), 1500);
+}
+
+/* ---------- Daten ---------- */
+function onPub(p) {
+  const old = prev; S.pub = p; if (!p) return;
+  const phaseChanged = !old || old.phase !== p.phase || old.round !== p.round;
+  if (phaseChanged && p.phase === "morgen") holdFall = ((p.morning && p.morning.fallen) || []).slice();
+  wallUpdate(p.stones || [], !!old && ready);
+  if (ready && phaseChanged && old) onPhase(p);
+  if (ready && p.reveal && (!old || !old.reveal || old.reveal.t !== p.reveal.t)) onReveal(p.reveal);
+  if (!p.over) { S.overShown = null; $("over").classList.remove("on"); }
+  else if (ready && p.phase !== "morgen" && !p.reveal) showOver(p.over);
+  if (old && old.text !== p.text && p.text) { $("cap").textContent = p.text; }
+  render(); prev = JSON.parse(JSON.stringify(p));
+}
+async function boot(pw) {
+  await DB.init();
+  if (pw) { await M.ownerLogin(pw); localStorage.setItem(PWKEY, pw); }
+  DB.on(P("pub"), onPub);
+  DB.on(P("fam"), v => { S.fam = v || {}; render(); });
+  DB.on(P("roles"), v => { S.roles = v || {}; render(); });
+  DB.on(P("votes"), v => { S.votes = v || {}; render(); });
+  M.autopilot(S);
+}
+$("go").onclick = async () => {
+  K.unlock(); $("perr").textContent = "";
+  try { await boot($("pw").value || localStorage.getItem(PWKEY)); }
+  catch (e) { $("perr").textContent = e.message || "Fehler"; return; }
+  $("start").remove(); ready = true;
+  if (S.pub && S.pub.phase !== "lobby") $("cap").textContent = "";
+};
+if (localStorage.getItem(PWKEY)) $("pw").placeholder = "Passwort gespeichert, einfach Start";
+$("pw").onkeydown = e => { if (e.key === "Enter") $("go").click(); };
+if (DB.demo) { const d = document.createElement("div"); d.className = "demo"; d.textContent = "Testmodus"; document.body.appendChild(d); }
+
+/* ---------- Einstellungen ---------- */
+$("gear").onclick = () => $("set").classList.toggle("on");
+$("vol").oninput = () => K.volume(+$("vol").value);
+$("tVoice").onclick = () => { voiceOn = !voiceOn; $("tVoice").textContent = voiceOn ? "Stimme an" : "Stimme aus"; if (!voiceOn) hush(); };
+$("tSnd").onclick = () => { K.on = !K.on; $("tSnd").textContent = K.on ? "Ton an" : "Ton aus"; };
+$("fs").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
+$("testV").onclick = () => seq(["Es wird Nacht über Jerusalem. Alle gehen ruhig schlafen."]);
+$("testS").onclick = () => K.schofar();
+addEventListener("keydown", e => { if (e.key === "f" || e.key === "F") $("fs").click(); });
+}
+</script>
+</body>
+</html>
