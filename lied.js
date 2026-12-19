@@ -2,6 +2,7 @@
    Playback (optional): musik/lied.mp3 – spielt auf der Leinwand, sobald das Lied startet. */
 window.LIED = {
   titel: "O du fröhliche",
+  video: "ZtHQXQOhW7c",   // YouTube-Playback mit Text, läuft auf der Leinwand (leer lassen = ohne Video)
   zeilen: [
     { t: "O du fröhliche," }, { t: "o du selige," }, { t: "gnadenbringende Weihnachtszeit!" },
     { t: "Welt ging verloren," }, { t: "Christ ist geboren:" }, { t: "Freue, freue dich, o Christenheit!", alle: true },
