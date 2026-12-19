@@ -1,6 +1,7 @@
 /* Russische Übersetzung für das Handy (Anzeige: Deutsch + Russisch). */
 window.RU = {
   t: {
+    "Steht leise auf, geht nach vorne und tippt 3 Steine direkt an der Leinwand an. Dann leise zurück auf euren Platz.": "Тихо встаньте, подойдите вперёд и нажмите 3 камня прямо на экране. Потом тихо вернитесь на место.",
     "Willkommen!": "Добро пожаловать!",
     "Meldet euch als Ehepaar an. Ein Handy reicht, ihr könnt aber auch beide mitmachen.": "Зарегистрируйтесь как супружеская пара. Хватит одного телефона, но можно участвовать и вдвоём.",
     "Euer Familienname": "Ваша фамилия",

@@ -276,6 +276,12 @@ async function resolveNight(r, pub) {
     if (a.t === "steine") (a.s || []).slice(0, C.steineProSpion).forEach(i => { if (stones[i]) { stones[i] = 0; fallen.push(i); } });
     if (a.t === "sab" && ok(a.z) && !sab.includes(a.z)) sab.push(a.z);
   }
+  // Variante „vorne“: Spione tippen ohne Code direkt an der Leinwand (act/<r>/_vorne/<stein>)
+  if (A._vorne) {
+    const spione = Object.keys(R).filter(id => R[id].role === "spion" && ok(id));
+    const max = Math.max(0, spione.length - spione.filter(id => A[id] && A[id].t === "sab").length) * C.steineProSpion;
+    Object.keys(A._vorne).map(Number).slice(0, max).forEach(i => { if (stones[i]) { stones[i] = 0; fallen.push(i); } });
+  }
   const saved = sab.some(z => guards.includes(z));
   const hit = sab.filter(z => !guards.includes(z));
   const sabUpd = {}; hit.forEach(z => sabUpd["fam/" + z + "/sab"] = r);

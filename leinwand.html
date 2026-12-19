@@ -333,60 +333,35 @@ function onTipp(p, old) {
   neu.forEach(k => { const x = now[k]; K.gong(); seq([x.saved ? "17" : "16"].concat(anyRec ? [] : [x.name + (x.saved ? " wurde angetippt, aber die Wächter haben sie geheilt!" : " wurde sabotiert und arbeitet heute nicht.")])); });
 }
 
-/* ---------- Variante „vorne“: Spione tippen an der Leinwand ---------- */
+/* ---------- Variante „vorne“: Spione tippen ohne Code direkt an der Leinwand ---------- */
 const localGone = new Set();
-let tap = null; // {code, fid, picked:[], mode}
-function tapStart() { tap = { code: "" }; tapDraw(); }
-function tapEnd() { tap = null; $("tapUI").classList.remove("on"); document.body.classList.remove("tapping"); }
-function tapDraw(msg) {
-  const el = $("tapUI"); if (!tap) { el.classList.remove("on"); return; }
-  el.classList.add("on");
-  document.body.classList.toggle("tapping", !!tap.fid && tap.mode !== "sab");
-  if (msg) { el.innerHTML = `<h2>${esc(msg)}</h2><p>Geht leise zurück auf euren Platz.</p>`; return; }
-  if (!tap.fid) {
-    el.innerHTML = `<h2>Spione: euren Code eingeben</h2><div class="disp">${"•".repeat(tap.code.length) || "&nbsp;"}</div><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join("")}<button data-k="x" class="sec">⌫</button><button data-k="0">0</button><button data-k="ok">OK</button></div><p class="err" id="tapErr"></p>`;
-    return;
-  }
-  const max = C.steineProSpion;
-  if (tap.mode === "sab" && S.pub.sabmode === "koerper") {
-    el.innerHTML = `<h2>Familie antippen</h2><p>Geht leise zu der Familie und tippt beide sanft auf die Schulter. Dann leise zurück auf euren Platz.</p><button class="red" data-k="koerper">Ja, wir tippen eine Familie an</button> <button class="sec" data-k="back">Zurück</button>`;
-    return;
-  }
-  if (tap.mode === "sab") {
-    const mates = (S.roles[tap.fid].mates || []);
-    const ids = Object.keys(S.fam).filter(id => id !== tap.fid && S.fam[id].st !== "haft" && !mates.includes(fname(S.fam[id]))).sort((a, b) => (S.fam[a].n || 99) - (S.fam[b].n || 99));
-    el.innerHTML = `<h2>Welche Familie sabotiert ihr?</h2><div class="fl">${ids.map(id => `<button class="sec" data-f="${id}">${esc(fname(S.fam[id]))}</button>`).join("")}</div><button class="sec" data-k="back">Zurück</button>`;
-    return;
-  }
-  el.innerHTML = `<h2>${esc(fname(S.fam[tap.fid]))}</h2><p>Tippt ${max} Steine an der Mauer an. Gefallen: <b>${tap.picked.length}</b> von ${max}</p>${tap.picked.length ? "" : `<button class="sec" data-k="sab">Lieber eine Familie sabotieren</button>`}`;
+let tap = null, tapOff = null, vActs = {}; // tap.n = angetippt in dieser Runde
+const vorneActs = () => vActs;
+function vorneMax() {
+  const A = vorneActs();
+  const sp = Object.keys(S.roles || {}).filter(id => S.roles[id].role === "spion" && S.fam[id] && S.fam[id].st !== "haft");
+  return Math.max(0, sp.length - sp.filter(id => A[id] && A[id].t === "sab").length) * C.steineProSpion;
 }
-$("tapUI").addEventListener("click", async e => {
-  const b = e.target.closest("button"); if (!b || !tap) return;
-  const k = b.dataset.k, p = S.pub;
-  if (b.dataset.f) { await DB.set(P("act/" + p.round + "/" + tap.fid), { t: "sab", z: b.dataset.f }); tapDone(); return; }
-  if (k === "sab") { tap.mode = "sab"; tapDraw(); return; }
-  if (k === "koerper") { await DB.set(P("act/" + p.round + "/" + tap.fid), { t: "sab", koerper: true }); tapDone("Jetzt leise antippen!"); return; }
-  if (k === "back") { tap.mode = null; tapDraw(); return; }
-  if (k === "x") tap.code = tap.code.slice(0, -1);
-  else if (k === "ok") {
-    const id = Object.keys(S.roles).find(i => S.roles[i].code === tap.code);
-    const acts = (S.act && S.act[p.round]) || {};
-    if (id && S.roles[id].role === "spion" && S.fam[id] && S.fam[id].st !== "haft") {
-      if (acts[id]) { tap.code = ""; tapDraw(); $("tapErr").textContent = "Ihr habt heute Nacht schon gewählt."; return; }
-      tap.fid = id; tap.picked = []; tap.mode = null;
-    } else { tap.code = ""; tapDraw(); $("tapErr").textContent = "Dieser Code passt nicht. Nochmal versuchen."; return; }
-  } else if (k && tap.code.length < 4) tap.code += k;
-  tapDraw();
-});
+function tapStart() { tapEnd(); vActs = {}; tap = { n: 0 }; tapOff = DB.on(P("act/" + S.pub.round), v => { vActs = v || {}; if (tap) { tap.n = Math.max(tap.n, Object.keys(vActs._vorne || {}).length); tapDraw(); } }); tapDraw(); }
+function tapEnd() { if (typeof tapOff === "function") tapOff(); tapOff = null; tap = null; $("tapUI").classList.remove("on"); document.body.classList.remove("tapping"); }
+function tapDraw() {
+  const el = $("tapUI"); if (!tap) { el.classList.remove("on"); return; }
+  const k = C.steineProSpion, max = vorneMax();
+  el.classList.add("on");
+  document.body.classList.toggle("tapping", tap.n < max);
+  if (tap.n >= max) { el.innerHTML = `<h2>Alle Spione waren dran.</h2><p>Geht leise zurück auf euren Platz.</p>`; return; }
+  const jetzt = tap.n % k;
+  el.innerHTML = jetzt === 0 && tap.n > 0
+    ? `<h2>Danke! Leise zurück auf den Platz.</h2><p>Nächste Spione: tippt ${k} Steine an.</p>`
+    : `<h2>Spione: tippt ${k} Steine an</h2><p>Gefallen: <b>${jetzt}</b> von ${k}</p>`;
+}
 $("stage").addEventListener("pointerdown", async e => {
-  if (!tap || !tap.fid || tap.mode === "sab" || e.target.closest("#tapUI")) return;
+  if (!tap || e.target.closest("#tapUI") || tap.n >= vorneMax()) return;
   const i = MAUER.hit(e.clientX, e.clientY);
-  if (i < 0 || !shown || !shown[i] || tap.picked.includes(i)) return;
-  tap.picked.push(i); localGone.add(i); shown[i] = 0; MAUER.fall(i); K.thud(); render();
-  if (tap.picked.length >= C.steineProSpion) { await DB.set(P("act/" + S.pub.round + "/" + tap.fid), { t: "steine", s: tap.picked.slice() }); tapDone(); }
-  else tapDraw();
+  if (i < 0 || !shown || !shown[i]) return;
+  tap.n++; localGone.add(i); shown[i] = 0; MAUER.fall(i); K.thud(); render(); tapDraw();
+  await DB.set(P("act/" + S.pub.round + "/_vorne/" + i), true);
 });
-function tapDone(msg) { tap = { code: "" }; tapDraw(msg || "Erledigt!"); setTimeout(() => { if (tap && !tap.fid && S.pub && S.pub.phase === "spione") tapDraw(); }, 3000); }
 
 /* ---------- Daten ---------- */
 function onPub(p) {

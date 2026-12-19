@@ -6,7 +6,7 @@ window.SPRUECHE = {
   "03": "Spione, öffnet die Augen. Auf eurem Handy seht ihr, wer eure Mit-Spione sind.",
   "04": "Spione, öffnet die Augen.",
   "05": "Wählt auf eurem Handy: Steine zerstören oder eine Familie sabotieren.",
-  "06": "Steht leise auf und kommt nach vorne zur Leinwand. Gebt euren Code ein und wählt: Steine zerstören oder eine Familie sabotieren. Dann geht leise zurück auf euren Platz.",
+  "06": "Spione, steht leise auf und kommt nach vorne zur Leinwand. Jede Spionen-Familie tippt drei Steine an. Wer lieber eine Familie sabotiert, wählt das auf dem Handy. Dann geht leise zurück auf euren Platz.",
   "07": "Spione, schließt die Augen.",
   "08": "Prophet, öffne die Augen. Wähle auf deinem Handy eine Familie. Gott zeigt dir die Wahrheit.",
   "09": "Prophet, schließe die Augen.",

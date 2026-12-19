@@ -154,12 +154,12 @@ function nachtView() {
   if (f.st === "haft") return sleep("Ihr seid im Gefängnis. Schlaft gut.");
   const blocked = f.sab === p.round - 1 && (r.role === "prophet" || r.role === "waechter");
   if (p.phase === "spione" && r.role === "spion") {
-    if (p.variant === "tablet") return `<div class="card nachtbox"><h2>${T("Spione, jetzt!")}</h2><p>${T("Steht leise auf und geht nach vorne zur Leinwand. Gebt dort euren Code ein:")}</p><div class="code">${esc(r.code)}</div><p>${T("Dann leise zurück auf euren Platz.")}</p>${t}</div>`;
     const a = S.act;
     let h = `<div class="card"><h2>${T("Spione, ihr seid dran")}</h2><p>${T("Wählt eins: Steine zerstören oder eine Familie sabotieren.")}</p>${t}`;
     if (a) h += `<div class="hint">${T1("Gewählt:")} <b>${a.t === "steine" ? a.s.length + " ✕" : a.koerper ? "👆" : esc(fname(S.fam[a.z]))}</b>. ${T1("Ihr könnt es ändern, bis die Zeit um ist.")}</div>`;
     h += `<div class="row" style="margin-top:10px"><button id="mS" class="${ui.mode === "steine" ? "" : "sec"}">${T1("Steine zerstören")}</button><button id="mF" class="${ui.mode === "sab" ? "" : "sec"}">${T1("Familie sabotieren")}</button></div></div>`;
-    if (ui.mode === "steine") h += `<div class="card"><p>${T("Tippt die Steine an.")} (${C.steineProSpion})</p><div class="picker" id="pk"></div><button class="wide red" id="sendS" style="margin-top:10px">${T1("Diese Steine zerstören")}</button></div>`;
+    if (ui.mode === "steine" && p.variant === "tablet") h += `<div class="card"><p>${T("Steht leise auf, geht nach vorne und tippt 3 Steine direkt an der Leinwand an. Dann leise zurück auf euren Platz.")}</p></div>`;
+    else if (ui.mode === "steine") h += `<div class="card"><p>${T("Tippt die Steine an.")} (${C.steineProSpion})</p><div class="picker" id="pk"></div><button class="wide red" id="sendS" style="margin-top:10px">${T1("Diese Steine zerstören")}</button></div>`;
     if (ui.mode === "sab" && p.sabmode === "koerper") h += `<div class="card"><p>${T("Geht leise zu der Familie, die ihr sabotieren wollt, und tippt beide sanft auf die Schulter. Dann leise zurück auf euren Platz.")}</p><button class="wide red" id="sendK">${T1("Ja, wir sabotieren durch Antippen")}</button></div>`;
     else if (ui.mode === "sab") h += `<div class="card"><p>${T("Welche Familie sabotiert ihr? Sie darf morgen nicht abstimmen. Ist es der Prophet oder ein Wächter, verliert er seine nächste Nacht.")}</p>${famList([me.fid, ...Object.keys(S.fam).filter(id => (r.mates || []).includes(fname(S.fam[id])))], a && a.t === "sab" ? a.z : null)}</div>`;
     return h;
