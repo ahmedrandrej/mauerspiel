@@ -57,7 +57,8 @@ function render() {
   let h = `<div class="card"><h2>${esc(fname(S.fam[who]))}</h2><p>Wählt <b>eins</b>: ${C.steineProSpion} Steine zerstören <b>oder</b> eine Familie sabotieren.</p>${t}
     <div class="row"><button id="mS" class="${mode === "steine" ? "" : "sec"}">Steine zerstören</button><button id="mF" class="${mode === "sab" ? "" : "sec"}">Familie sabotieren</button><button class="sec" id="cancel">Abbrechen</button></div></div>`;
   if (mode === "steine") h += `<div class="card"><div class="picker" id="pk"></div><button class="wide red" id="sendS" style="margin-top:12px">Diese Steine zerstören</button></div>`;
-  if (mode === "sab") {
+  if (mode === "sab" && p.sabmode === "koerper") h += `<div class="card"><p>Geht leise zu der Familie und tippt beide sanft auf die Schulter.</p><button class="wide red" id="sendK">Ja, wir sabotieren durch Antippen</button></div>`;
+  else if (mode === "sab") {
     const mates = (r.mates || []);
     const ids = Object.keys(S.fam).filter(id => id !== who && S.fam[id].st !== "haft" && !mates.includes(fname(S.fam[id]))).sort((a, b) => (S.fam[a].n || 99) - (S.fam[b].n || 99));
     h += `<div class="card"><div class="list">${ids.map(id => `<button data-f="${id}">${esc(fname(S.fam[id]))}</button>`).join("")}</div></div>`;
@@ -75,7 +76,7 @@ app.addEventListener("click", async e => {
     if (k === "x") code = code.slice(0, -1);
     else if (k === "ok") {
       const id = Object.keys(S.roles).find(i => S.roles[i].code === code);
-      if (id && S.roles[id].role === "spion" && S.fam[id] && S.fam[id].st !== "haft") { who = id; mode = null; sel = []; }
+      if (id && S.roles[id].role === "spion" && S.fam[id] && S.fam[id].st !== "haft") { const ex = await DB.get(P("act/" + p.round + "/" + id)); if (ex) { code = ""; render(); $("er").textContent = "Ihr habt heute Nacht schon gewählt."; return; } who = id; mode = null; sel = []; }
       else { code = ""; render(); $("er").textContent = "Dieser Code passt nicht. Nochmal versuchen."; return; }
     } else if (code.length < 4) code += k;
     render(); return;
@@ -83,6 +84,7 @@ app.addEventListener("click", async e => {
   if (b.id === "mS") { mode = "steine"; render(); return; }
   if (b.id === "mF") { mode = "sab"; render(); return; }
   if (b.id === "cancel") { reset(); render(); return; }
+  if (b.id === "sendK") { await DB.set(P("act/" + p.round + "/" + who), { t: "sab", koerper: true }); done("Jetzt leise antippen!"); return; }
   if (b.id === "sendS" && sel.length) { await DB.set(P("act/" + p.round + "/" + who), { t: "steine", s: sel.slice(0, C.steineProSpion) }); done("Erledigt!"); return; }
   if (b.dataset.f) { await DB.set(P("act/" + p.round + "/" + who), { t: "sab", z: b.dataset.f }); done("Erledigt!"); return; }
 });

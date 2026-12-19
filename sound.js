@@ -24,7 +24,8 @@ const S = {
   clack() { if (!A()) return; const t = ac.currentTime; nz(t, 0.06, "bandpass", 2200, 0.5); nz(t + 0.08, 0.06, "bandpass", 1800, 0.4); },
   // Schofar: tiefer Ton, der nach oben bricht, rau und hornartig
   schofar(times = 1) {
-    if (!A()) return; let t0 = ac.currentTime + 0.05;
+    if (!A()) return;
+    if (FILES.schofar) { const a = FILES.schofar; try { a.volume = Math.min(1, master.gain.value); a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} return; } let t0 = ac.currentTime + 0.05;
     const blast = (s, d, f1, f2) => {
       const lp = ac.createBiquadFilter(), bp = ac.createBiquadFilter(), g = ac.createGain();
       lp.type = "lowpass"; lp.frequency.setValueAtTime(500, s); lp.frequency.linearRampToValueAtTime(2600, s + 0.15); lp.frequency.linearRampToValueAtTime(1800, s + d);
@@ -55,6 +56,9 @@ const S = {
 
 /* ---------- Hintergrund: Nacht und Markt ---------- */
 let bg = null; // {kind, stop()}
+/* Aufnahmen statt erzeugter Klänge: klang/schofar.mp3 */
+const FILES = {};
+["schofar"].forEach(k => { const a = new Audio(); a.preload = "auto"; a.oncanplaythrough = () => { FILES[k] = a; }; a.src = "klang/" + k + ".mp3"; });
 function fileLoop(url, vol) {
   return new Promise(res => {
     const a = new Audio(); a.src = url; a.loop = true; a.volume = vol;

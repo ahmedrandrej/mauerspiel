@@ -117,6 +117,16 @@ window.MAUER = {
   mount(el, count) { n = count; init(el).catch(e => { console.warn("Mauer konnte nicht laden:", e); el.classList.add("mw-fehler"); }); },
   set(s) { whenReady(() => { fallen.slice().forEach(drop); groups.forEach((g, i) => g.forEach(p => { p.gone = !s[i]; })); paintWall(); }); },
   fall(i) { whenReady(() => (groups[i] || []).forEach((p, k) => release(p, k * 90))); },
+  hit(cx, cy) { // Bildschirm-Punkt → Spiel-Stein (oder -1)
+    if (!ready) return -1;
+    const r = canvas.getBoundingClientRect(), sc = Math.max(r.width / W, r.height / H);
+    const ox = (r.width - W * sc) * 0.5, oy = (r.height - H * sc) * 0.38;
+    const x = (cx - r.left - ox) / sc, y = (cy - r.top - oy) / sc;
+    for (let i = 0; i < groups.length; i++) for (const p of groups[i]) if (!p.gone && ctx.isPointInPath(p.path, x, y)) return i;
+    ctx.lineWidth = 10;
+    for (let i = 0; i < groups.length; i++) for (const p of groups[i]) if (!p.gone && ctx.isPointInStroke(p.path, x, y)) return i;
+    return -1;
+  },
   rise(i) { whenReady(() => { (groups[i] || []).forEach(restore); paintWall(); }); }
 };
 })();

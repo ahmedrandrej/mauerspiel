@@ -53,8 +53,17 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
     <div class="grid">
       <div class="card">
         <h3>Einstellungen</h3>
+        <div id="vorStart">
+        <p class="small mut">Spielweise (vor dem Start)</p>
+        <div class="row"><button class="sec" data-mod="paar">als Ehepaare</button><button class="sec" data-mod="einzeln">jeder einzeln</button></div>
+        <p class="small mut">Sonderrollen bei <b id="nTeil">0</b> Teilnehmern <span id="rAuto"></span></p>
+        <div class="row" id="rz"></div>
+        </div>
+        <p class="small mut" id="fallInfo"></p>
         <p class="small mut">Steine zerstören die Spione</p>
-        <div class="row"><button class="sec" data-var="handy">per Handy</button><button class="sec" data-var="tablet">am iPad vorne</button></div>
+        <div class="row"><button class="sec" data-var="handy">per Handy</button><button class="sec" data-var="tablet">vorne an der Leinwand</button></div>
+        <p class="small mut">Sabotage durch die Spione</p>
+        <div class="row"><button class="sec" data-sab="handy">per Handy wählen</button><button class="sec" data-sab="koerper">körperlich antippen</button></div>
         <p class="small mut">Abstimmung</p>
         <div class="row"><button class="sec" data-vote="raum">im Raum (Schlangen)</button><button class="sec" data-vote="handy">per Handy</button></div>
         <p class="small mut">Springen zu Phase</p>
@@ -89,13 +98,14 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
     </div>
     <div class="card links">
       <h3>Seiten</h3>
-      <p><a href="leinwand.html" target="_blank">Leinwand (Beamer)</a><a href="tablet.html" target="_blank">iPad vorne</a><a href="index.html" target="_blank">Handy-Seite (Gäste)</a></p>
+      <p><a href="leinwand.html" target="_blank">Leinwand (Beamer)</a><a href="tablet.html" target="_blank">Extra-Gerät vorne (nur falls nicht an der Leinwand)</a><a href="index.html" target="_blank">Handy-Seite (Gäste)</a></p>
       <div class="row"><button class="sec" id="endW">Ende: Mauer steht</button><button class="red" id="reset">Neues Spiel (alles löschen)</button></div>
     </div>
   </div>
 </main>
 <script src="config.js"></script>
 <script>if(window.MAUER_CONFIG.firebase){document.write('<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-auth-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-database-compat.js"><\/script>')}</script>
+<script src="fragen.js"></script>
 <script src="core.js"></script>
 <script>
 {
@@ -114,12 +124,21 @@ function render() {
   $("next").disabled = !nx;
   document.querySelectorAll("[data-var]").forEach(b => b.classList.toggle("on", b.dataset.var === p.variant));
   document.querySelectorAll("[data-vote]").forEach(b => b.classList.toggle("on", b.dataset.vote === p.vote));
+  document.querySelectorAll("[data-sab]").forEach(b => b.classList.toggle("on", b.dataset.sab === (p.sabmode || "handy")));
   $("st").textContent = up(p.stones) + " Steine";
   const av = Object.assign({ voice: true, sound: true, vol: 0.9 }, p.av);
   $("avVoice").textContent = av.voice ? "Stimme: an" : "Stimme: aus"; $("avVoice").classList.toggle("on", av.voice);
   $("avSound").textContent = av.sound ? "Ton und Musik: an" : "Ton und Musik: aus"; $("avSound").classList.toggle("on", av.sound);
   $("avVol").textContent = Math.round(av.vol * 100) + " %";
   $("bots").hidden = !!p.rolesOut;
+  $("vorStart").hidden = !!p.rolesOut;
+  document.querySelectorAll("[data-mod]").forEach(b => b.classList.toggle("on", b.dataset.mod === (p.modus || "paar")));
+  const NT = Object.keys(S.fam).length, RZ = M.rollenFor(p, NT), RA = M.autoRollen(NT);
+  $("nTeil").textContent = NT;
+  $("rAuto").textContent = "(automatisch)";
+  $("rz").innerHTML = [["spion", "Spione"], ["prophet", "Prophet"], ["waechter", "Wächter"]].map(([k, t]) => `<span style="margin-right:12px">${t}: <b>${RZ[k]}</b></span>`).join("");
+  const ns = p.rolesOut ? Object.values(S.roles).filter(r => r.role === "spion").length : RZ.spion;
+  $("fallInfo").textContent = `Die Mauer fällt, wenn ${C.steine - (p.rolesOut ? M.faellt(p) : C.steine - M.zerstoerbar(ns))} von ${C.steine} Steinen zerstört sind (etwa 4 Nächte).`;
   $("deal").hidden = !!p.rolesOut; $("dealHint").hidden = !!p.rolesOut;
   // Familien
   const ids = Object.keys(S.fam).sort((a, b) => (S.fam[a].n || 999) - (S.fam[b].n || 999) || (S.fam[a].t || 0) - (S.fam[b].t || 0));
@@ -137,7 +156,7 @@ function render() {
   const line = (role) => ids.filter(id => S.roles[id] && S.roles[id].role === role && S.fam[id].st !== "haft").map(id => {
     const a = A[id];
     let t = "– noch nichts";
-    if (a) t = a.t === "steine" ? `✓ ${a.s.length} Steine` : a.t === "sab" ? `✓ sabotiert ${esc(fname(S.fam[a.z]))}` : a.t === "seher" ? `✓ fragt nach ${esc(fname(S.fam[a.z]))}` : `✓ beschützt ${esc(fname(S.fam[a.z]))}`;
+    if (a) t = a.t === "steine" ? `✓ ${a.s.length} Steine` : a.t === "sab" ? (a.koerper ? "✓ tippt eine Familie an" : `✓ sabotiert ${esc(fname(S.fam[a.z]))}`) : a.t === "seher" ? `✓ fragt nach ${esc(fname(S.fam[a.z]))}` : `✓ beschützt ${esc(fname(S.fam[a.z]))}`;
     if ((role === "prophet" || role === "waechter") && S.fam[id].sab === p.round - 1) t = "sabotiert, darf nicht";
     return `<li><b>${ROLLEN[role].name}</b> ${esc(fname(S.fam[id]))}: ${t}</li>`;
   }).join("");
@@ -163,6 +182,8 @@ document.querySelectorAll("[data-add]").forEach(b => b.onclick = act(() => M.add
 $("stopT").onclick = act(() => M.stopTime());
 document.querySelectorAll("[data-var]").forEach(b => b.onclick = act(() => pubSet({ variant: b.dataset.var })));
 document.querySelectorAll("[data-vote]").forEach(b => b.onclick = act(() => pubSet({ vote: b.dataset.vote })));
+document.querySelectorAll("[data-mod]").forEach(b => b.onclick = act(() => pubSet({ modus: b.dataset.mod })));
+document.querySelectorAll("[data-sab]").forEach(b => b.onclick = act(() => pubSet({ sabmode: b.dataset.sab })));
 $("jgo").onclick = act(() => M.go($("jump").value));
 const avSet = patch => pubSet({ av: Object.assign({ voice: true, sound: true, vol: 0.9 }, S.pub.av, patch) });
 $("avVoice").onclick = act(() => avSet({ voice: !(S.pub.av ? S.pub.av.voice : true) }));
@@ -174,7 +195,7 @@ $("botDel").onclick = act(() => M.removeBots());
 document.querySelectorAll("[data-st]").forEach(b => b.onclick = act(async () => {
   const d = +b.dataset.st, s = (S.pub.stones || []).slice();
   for (let k = 0; k < Math.abs(d); k++) { if (d > 0) { const i = s.lastIndexOf(0); if (i >= 0) s[i] = 1; } else { const i = s.indexOf(1); if (i >= 0) s[i] = 0; } }
-  await pubSet({ stones: s, over: up(s) <= C.faellt ? "spione" : null });
+  await pubSet({ stones: s, over: up(s) <= M.faellt(S.pub) ? "spione" : null });
 }));
 $("txtGo").onclick = act(() => pubSet({ text: $("txt").value.slice(0, 200) }));
 $("txtX").onclick = act(() => { $("txt").value = ""; return pubSet({ text: "" }); });

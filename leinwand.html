@@ -72,6 +72,17 @@ body:has(#morning.on) #cap,body:has(#reveal.on) #cap,body:has(#over.on) #cap{vis
 .tb{display:grid;grid-template-columns:14em minmax(0,1fr) 3em;gap:1vw;align-items:center;font-size:2.8vh;font-weight:700;text-shadow:0 2px 8px #000}
 .tb .bar{height:3.4vh;background:var(--red);border-radius:.6vh}
 #over.lost h2{color:#ff8a78}#over.won h2{color:var(--gold)}
+#bau{left:3vw;top:17vh;font-size:3vh;font-weight:700;display:none;background:#000a;padding:1vh 1.4vw;border-radius:1.4vh}
+body.markt.bauAn #bau{display:block}
+#tapUI{position:absolute;right:2vw;top:14vh;width:min(420px,40vw);background:#0b1026ee;border:2px solid #2a3360;border-radius:2vh;padding:2vh 1.6vw;display:none;z-index:5;text-align:center}
+#tapUI.on{display:block}
+#tapUI h2{font-size:3.4vh}
+#tapUI p{font-size:2.2vh}
+#tapUI .disp{font:800 6vh/1 Cinzel,serif;letter-spacing:.3em;color:var(--gold);min-height:7vh}
+#tapUI .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1vh}
+#tapUI .pad button{min-height:8vh;font:800 4vh Cinzel,serif;background:#2a3360;color:#fff}
+#tapUI .fl{display:grid;gap:.8vh;max-height:52vh;overflow:auto;margin-bottom:1vh}
+body.tapping #wall{cursor:pointer}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:#120d0aee;z-index:20}
 #start .card{width:min(440px,92vw);display:grid;gap:12px}
 .demo{position:fixed;left:10px;bottom:10px;z-index:15;background:#5a3a8a;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px}
@@ -93,7 +104,9 @@ body:has(#morning.on) #cap,body:has(#reveal.on) #cap,body:has(#over.on) #cap{vis
     <div id="lead"></div>
     <div class="side r"><span id="tS"></span><div class="meter"><i id="mS"></i></div><h3>Spione</h3></div>
   </div>
-  <div class="ov" id="lobby"><div class="in"><div id="qr"></div><div><h2 style="font-size:7vh">Scannt den Code!</h2><p style="margin:0">Mit der Handy-Kamera. Meldet euch als Ehepaar an.</p><div id="url"></div><div style="margin-top:2vh"><span id="jc">0</span> <span style="font-size:3vh;font-weight:700">Familien angemeldet</span></div><div id="names"></div></div></div></div>
+  <div id="tapUI"></div>
+  <div class="hud" id="bau"></div>
+  <div class="ov" id="lobby"><div class="in"><div id="qr"></div><div><h2 style="font-size:7vh">Scannt den Code!</h2><p style="margin:0" id="lobbyTxt">Mit der Handy-Kamera. Meldet euch als Ehepaar an.</p><div id="url"></div><div style="margin-top:2vh"><span id="jc">0</span> <span style="font-size:3vh;font-weight:700">angemeldet</span></div><div id="names"></div></div></div></div>
   <div class="ov" id="morning"><div><h2>Es ist Morgen</h2><ul id="mlist"></ul></div></div>
   <div class="ov" id="reveal"><div class="card"><p id="rv1"></p><div class="big" id="rv2"></div><p id="rv3"></p></div></div>
   <div class="ov" id="over"><div><h2 id="ovh"></h2><p id="ovp"></p></div></div>
@@ -108,9 +121,11 @@ body:has(#morning.on) #cap,body:has(#reveal.on) #cap,body:has(#over.on) #cap{vis
 <script src="config.js"></script>
 <script>if(window.MAUER_CONFIG.firebase){document.write('<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-auth-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-database-compat.js"><\/script>')}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="fragen.js"></script>
 <script src="core.js"></script>
 <script src="sound.js"></script>
 <script src="wall.js"></script>
+<script src="sprueche.js"></script>
 <script>
 {
 const { C, P, DB, ROLLEN, PH, $, esc, up, fname, left, mmss } = M;
@@ -132,26 +147,48 @@ function fillVoices() {
   voice = voices()[0] || null;
 }
 if (SS) { fillVoices(); SS.onvoiceschanged = fillVoices; }
-let sayTok = 0;
-function hush() { sayTok++; try { SS && SS.cancel(); } catch (e) {} }
-function say(t, keepCap) {
-  if (!keepCap) $("cap").textContent = t;
+/* Aufnahmen: stimme/01.mp3 ... (siehe sprueche.js). Fehlt eine, spricht die Computerstimme. */
+const REC = {}; let anyRec = false;
+function preloadRec() {
+  Object.keys(SPRUECHE).forEach(k => { const a = new Audio(); a.preload = "auto"; a.oncanplaythrough = () => { if (!REC[k]) { REC[k] = a; anyRec = true; } }; a.src = "stimme/" + k + ".mp3"; a.load(); });
+}
+let curAudio = null;
+function stopAudio() { if (curAudio) { try { curAudio.pause(); } catch (e) {} curAudio = null; } }
+function tts(t) {
   return new Promise(res => {
     let done = false; const fin = () => { if (!done) { done = true; res(); } };
     const est = Math.max(1500, t.length * 70);
     if (!voiceOn || !SS) { setTimeout(fin, est); return; }
-    try { const u = new SpeechSynthesisUtterance(t); u.lang = "de-DE"; if (voice) u.voice = voice; u.rate = 0.93; u.pitch = 1; u.onend = fin; u.onerror = fin; SS.speak(u); setTimeout(fin, est * 2 + 3000); } catch (e) { setTimeout(fin, est); }
+    try { const u = new SpeechSynthesisUtterance(t); u.lang = "de-DE"; if (voice) u.voice = voice; u.rate = 0.93; u.onend = fin; u.onerror = fin; SS.speak(u); setTimeout(fin, est * 2 + 3000); } catch (e) { setTimeout(fin, est); }
   });
 }
+function say(item) {
+  const key = SPRUECHE[item] ? item : null, text = key ? SPRUECHE[key] : item;
+  $("cap").textContent = text;
+  if (key && REC[key] && voiceOn) {
+    return new Promise(res => {
+      const a = REC[key]; stopAudio(); curAudio = a;
+      let done = false; const fin = () => { if (!done) { done = true; res(); } };
+      a.onended = fin; a.onerror = fin; a.volume = Math.min(1, VOL);
+      try { a.currentTime = 0; a.play().catch(fin); } catch (e) { fin(); }
+      setTimeout(fin, ((a.duration || 20) + 2) * 1000);
+    });
+  }
+  // dynamische Texte (Namen, Hinweis): mit Aufnahmen nur anzeigen, sonst Computerstimme
+  if (!key && anyRec) return sleep(Math.max(2500, text.length * 65));
+  return tts(text);
+}
+function hush() { sayTok++; stopAudio(); try { SS && SS.cancel(); } catch (e) {} }
+let sayTok = 0, VOL = 0.9;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function seq(list) { const my = ++sayTok; try { SS && SS.cancel(); } catch (e) {} for (const it of list) { if (my !== sayTok) return false; if (typeof it === "number") await sleep(it); else if (typeof it === "function") await it(); else await say(it); } return my === sayTok; }
+async function seq(list) { const my = ++sayTok; stopAudio(); try { SS && SS.cancel(); } catch (e) {} for (const it of list) { if (my !== sayTok) return false; if (typeof it === "number") await sleep(it); else if (typeof it === "function") await it(); else await say(it); } return my === sayTok; }
 
 /* ---------- Mauer ---------- */
 MAUER.mount($("wall"), C.steine);
 let shown = null, holdFall = [];
 function wallUpdate(stones, animate) {
-  if (!shown || !animate) { MAUER.set(stones); shown = stones.slice(); return; }
-  stones.forEach((v, i) => { if (holdFall.includes(i)) return; if (shown[i] && !v) { MAUER.fall(i); K.thud(); } else if (!shown[i] && v) { MAUER.rise(i); K.clack(); } shown[i] = v; });
+  if (!shown || !animate) { const s = stones.slice(); localGone.forEach(i => s[i] = 0); MAUER.set(s); shown = s; return; }
+  stones.forEach((v, i) => { if (holdFall.includes(i) || localGone.has(i)) return; if (shown[i] && !v) { MAUER.fall(i); K.thud(); } else if (!shown[i] && v) { MAUER.rise(i); K.clack(); } shown[i] = v; });
 }
 
 /* ---------- Anzeige ---------- */
@@ -164,6 +201,7 @@ function lobby() {
   $("url").textContent = url;
   const names = Object.values(S.fam).sort((a, b) => (a.t || 0) - (b.t || 0)).map(f => f.name);
   $("jc").textContent = names.length;
+  $("lobbyTxt").textContent = S.pub && S.pub.modus === "einzeln" ? "Mit der Handy-Kamera. Jeder meldet sich mit seinem Namen an." : "Mit der Handy-Kamera. Meldet euch als Ehepaar an.";
   $("names").innerHTML = names.map(n => `<span>${esc(n)}</span>`).join("");
 }
 function render() {
@@ -171,16 +209,20 @@ function render() {
   const def = PH[p.phase] || {};
   document.body.classList.toggle("nacht", !!def.night);
   document.body.classList.toggle("markt", p.phase === "markt");
+  document.body.classList.toggle("bauAn", !!C.bau.an);
   $("ph").textContent = def.t || "";
   $("round").textContent = p.phase === "lobby" ? "" : "Runde " + p.round;
   const n = up(shown || p.stones);
   $("num").textContent = n;
-  $("sub").textContent = n > C.faellt ? `Steine stehen · noch ${n - C.faellt} bis zum Fall` : "Die Mauer ist gefallen";
+  const FL = M.faellt(p);
+  $("sub").textContent = n > FL ? `Steine stehen · noch ${n - FL} bis zum Fall` : "Die Mauer ist gefallen";
   $("lobby").classList.toggle("on", p.phase === "lobby");
+  const bb = p.bau && p.bau.r === p.round ? p.bau : { n: 0, s: 0 };
+  $("bau").textContent = `Bau-Aufgabe: ${bb.n} richtige Antworten · ${bb.s} ${bb.s === 1 ? "Stein" : "Steine"} zurück`;
   if (p.phase === "lobby") lobby();
   const spyIds = Object.keys(S.roles).filter(i => S.roles[i].role === "spion");
   const caught = spyIds.filter(i => S.fam[i] && S.fam[i].st === "haft").length, ns = spyIds.length || C.spione;
-  const lost = Math.min(C.steine - up(p.stones), C.steine - C.faellt), maxL = C.steine - C.faellt;
+  const lost = Math.min(C.steine - up(p.stones), C.steine - FL), maxL = C.steine - FL;
   $("tB").textContent = `${caught} von ${ns} Spionen gefasst`; $("tS").textContent = `${lost} von ${maxL} Steinen zerstört`;
   $("mB").style.width = (caught / ns * 100) + "%"; $("mS").style.width = (lost / maxL * 100) + "%";
   if (p.text !== undefined && p.text !== (prev && prev.text) && p.text) $("cap").textContent = p.text;
@@ -204,52 +246,58 @@ setInterval(() => {
   }
 }, 250);
 function timeUp(p) {
-  if (p.phase === "markt") { K.schofar(); seq(["Die Marktzeit ist vorbei. Bitte setzt euch wieder hin."]); }
-  else { K.gong(); seq(["Die Zeit ist um."]); }
+  if (p.phase === "markt") { K.schofar(); K.ambience(null); seq([2500, "21"]); }
+  else { K.gong(); seq(["34"]); }
 }
 
 /* ---------- Phasenwechsel: Ton, Stimme, Bilder ---------- */
+const clearCap = () => { $("cap").textContent = ""; };
 async function onPhase(p) {
-  const tab = p.variant === "tablet";
+  const vorne = p.variant === "tablet";
   $("morning").classList.remove("on"); $("reveal").classList.remove("on");
   const ph = p.phase;
+  tapEnd();
   if (!PH[ph].night && ph !== "markt") K.ambience(null);
-  if (ph === "lobby") { $("cap").textContent = ""; return; }
-  if (ph === "rollen") return seq(["Willkommen in Jerusalem! Schaut jetzt auf euer Handy. Dort seht ihr euren Ausweis und eure geheime Rolle. Zeigt die geheime Rolle niemandem!"]);
-  if (ph === "schlaf") { K.ambience("nacht"); K.gong(); return seq([1200, "Es wird Nacht über Jerusalem. Alle gehen ruhig schlafen. Legt den Kopf auf die Arme und schließt die Augen."]); }
-  if (ph === "spione") return seq([p.round === 1 ? "Spione, öffnet die Augen. Auf eurem Handy seht ihr eure Mit-Spione." : "Spione, öffnet die Augen.",
-    tab ? "Steht leise auf, geht nach vorne zum iPad und gebt euren Code ein. Wählt: Steine zerstören oder eine Familie sabotieren. Dann leise zurück auf euren Platz." : "Wählt auf eurem Handy: Steine zerstören oder eine Familie sabotieren.", () => { $("cap").textContent = ""; }]);
-  if (ph === "prophet") return seq(["Spione, schließt die Augen.", 1500, "Prophet, öffne die Augen. Wähle auf deinem Handy eine Familie. Gott zeigt dir die Wahrheit.", () => { $("cap").textContent = ""; }]);
-  if (ph === "waechter") { return seq(["Prophet, schließe die Augen.", 1200, () => K.wecker(), 3400, "Wächter, wacht auf! Schaut euch um. Wählt auf dem Handy eine Familie, die ihr heute beschützt.", () => { $("cap").textContent = ""; }]); }
+  if (ph === "lobby") { clearCap(); return; }
+  if (ph === "rollen") return seq(["01"]);
+  if (ph === "schlaf") { localGone.clear(); K.ambience("nacht"); K.gong(); return seq([1200, "02"]); }
+  if (ph === "spione") { const ok = await seq([p.round === 1 ? "03" : "04", vorne ? "06" : "05", clearCap]); if (ok && vorne) tapStart(); return; }
+  if (ph === "prophet") return seq(["07", 1500, "08", clearCap]);
+  if (ph === "waechter") return seq(["09", 1200, () => K.wecker(), 3400, "10", clearCap]);
   if (ph === "morgen") return morning(p);
-  if (ph === "hinweis") { K.gong(); return seq([800, "Hinweis des Tages: " + (p.hint || "")]); }
-  if (ph === "markt") { K.schofar(); await sleep(3400); K.ambience("markt"); return seq(["Marktzeit! Alle dürfen aufstehen und herumgehen. Zeigt eure Ausweise, stellt Fragen und findet heraus: Wer sind die Spione?"]); }
-  if (ph === "anklage") { K.schofar(); return seq([3400, "Jetzt dürft ihr euren Verdacht sagen. Wen verdächtigt ihr, und warum? Ein zweites Paar muss zustimmen. Höchstens drei Familien werden beschuldigt."]); }
-  if (ph === "verteidigung") { K.gong(); return seq([800, "Gericht! Die beschuldigten Familien kommen nach vorne. Jede Familie darf sich verteidigen: Warum seid ihr keine Spione?"]); }
-  if (ph === "abstimmung") { K.gong(); return seq([600, p.vote === "handy" ? "Abstimmung! Stimmt jetzt auf eurem Handy ab: Wer sind die Spione? Eine Stimme pro Familie." : "Abstimmung! Alle stehen auf und stellen sich hinter die Familie, die sie für Spione halten. Wer keinen verdächtigt, bleibt sitzen."]); }
-  if (ph === "ergebnis") { K.gong(); return seq([600, p.vote === "handy" ? "Die Stimmen sind gezählt. Wer wird verhaftet?" : "Stopp! Wir zählen die Schlangen. Wer wird verhaftet?"]); }
+  if (ph === "hinweis") { K.gong(); return seq([800, "19", (p.hint || "")]); }
+  if (ph === "markt") { K.schofar(); await sleep(3400); K.ambience("markt"); return seq(["20"]); }
+  if (ph === "anklage") { K.schofar(); return seq([3400, "22"]); }
+  if (ph === "verteidigung") { K.gong(); return seq([800, "23"]); }
+  if (ph === "abstimmung") { K.gong(); return seq([600, p.vote === "handy" ? "24" : "25"]); }
+  if (ph === "ergebnis") { K.gong(); return seq([600, p.vote === "handy" ? "26" : "27"]); }
 }
 async function morning(p) {
   const m = p.morning || { fallen: [], sab: [] };
   holdFall = (m.fallen || []).slice();
-  const ok = await seq(["Wächter, schließt die Augen.", 800, () => { document.body.classList.remove("nacht"); K.ambience(null); K.schofar(); }, 3600, () => K.chime(), "Es wird Morgen! Alle wachen auf und öffnen die Augen.", 600, "Was ist in der Nacht passiert?", () => K.drum(2.5), 2900]);
+  const ok = await seq(["11", 800, () => { document.body.classList.remove("nacht"); K.ambience(null); K.schofar(); }, 3600, () => K.chime(), "12", 600, "13", () => K.drum(2.5), 2900]);
   const fallNow = holdFall.slice(); holdFall = [];
-  for (const i of fallNow) { if (shown && shown[i]) { MAUER.fall(i); K.thud(); shown[i] = 0; render(); await sleep(750); } }
+  for (const i of fallNow) { if (shown && shown[i]) { MAUER.fall(i); K.thud(); shown[i] = 0; render(); await sleep(650); } }
+  localGone.clear();
   if (!ok) { if (S.pub) wallUpdate(S.pub.stones, false); return; }
-  const lines = [];
-  lines.push(fallNow.length ? `In der Nacht ${fallNow.length === 1 ? "ist ein Stein" : "sind " + fallNow.length + " Steine"} gefallen.` : "Kein Stein ist gefallen.");
-  (m.sab || []).forEach(n => lines.push(`${n} wurde sabotiert und arbeitet heute nicht.`));
-  if (m.saved) lines.push("Die Wächter haben in der Nacht eine Familie gerettet!");
-  if (!(m.sab || []).length && !m.saved) lines.push("Niemand wurde sabotiert.");
-  $("mlist").innerHTML = lines.map(l => `<li>${esc(l)}</li>`).join("");
+  const lines = [], keys = [];
+  if (fallNow.length) { lines.push(`In der Nacht ${fallNow.length === 1 ? "ist ein Stein" : "sind " + fallNow.length + " Steine"} gefallen.`); keys.push("14"); }
+  else { lines.push("Kein Stein ist gefallen."); keys.push("15"); }
+  if ((m.sab || []).length) { (m.sab || []).forEach(n => lines.push(`${n} wurde sabotiert und arbeitet heute nicht.`)); keys.push("16"); }
+  if (m.saved) { lines.push("Die Wächter haben in der Nacht eine Familie gerettet!"); keys.push("17"); }
+  const koerper = p.sabmode === "koerper";
+  if (koerper) { lines.push("Wer angetippt wurde: jetzt auf dem Handy „Wir wurden angetippt“ drücken."); keys.push("35"); }
+  else if (!(m.sab || []).length && !m.saved) { lines.push("Niemand wurde sabotiert."); keys.push("18"); }
+  $("mlist").innerHTML = lines.map(l => `<li>${esc(l)}</li>`).join("") + tippLines(p);
   $("morning").classList.add("on");
-  await seq(lines.slice());
+  await seq(anyRec ? keys : lines);
   if (p.over) showOver(p.over);
 }
 async function onReveal(rv) {
   $("tally").classList.remove("on");
   K.drum(3.2);
-  await seq([`Wir schauen, wer ${rv.name} wirklich ist …`]);
+  await seq(["28"]);
+  $("cap").textContent = rv.name;
   await sleep(1200);
   const R = ROLLEN[rv.role] || ROLLEN.bau;
   $("reveal").className = "ov on" + (rv.spy ? " spy" : "");
@@ -257,16 +305,88 @@ async function onReveal(rv) {
   $("rv2").textContent = rv.spy ? "SPION!" : R.name;
   $("rv3").textContent = rv.spy ? "Gefasst! " + C.wiederaufbau + " Steine werden wieder aufgebaut." : "Unschuldig! " + C.wiederaufbau + " Steine fallen.";
   if (rv.spy) K.fanfare(); else K.lose();
-  await seq([700, rv.name + (rv.spy ? " ist ein Spion! Gefasst! " + C.wiederaufbau + " Steine werden wieder aufgebaut." : " war unschuldig. Sie waren " + R.name + ". " + C.wiederaufbau + " Steine fallen.")]);
+  await seq([700, rv.spy ? "29" : "30"]);
   setTimeout(() => { if (S.pub && S.pub.over) showOver(S.pub.over); }, 1500);
 }
 function showOver(o) {
   if (S.overShown === o) return; S.overShown = o;
-  const T = o === "spione" ? ["Die Mauer ist gefallen!", "Sanballats Spione haben gewonnen. Spione, steht auf!", "lost"] : ["Die Mauer steht!", "Die Bauleute haben gewonnen. Die Mauer wurde in 52 Tagen fertig, und sogar die Feinde merkten: Das hat Gott getan. (Nehemia 6,15–16)", "won"];
+  const allCaught = o === "bauleute" && S.pub && S.pub.phase !== "ende";
+  const T = o === "spione" ? ["Die Mauer ist gefallen!", "Sanballats Spione haben gewonnen. Spione, steht auf!", "lost", "31"]
+    : allCaught ? ["Alle Spione entlarvt!", "Die Bauleute haben gewonnen. Jerusalem ist sicher.", "won", "33"]
+    : ["Die Mauer steht!", "Die Bauleute haben gewonnen. Die Mauer wurde in 52 Tagen fertig, und sogar die Feinde merkten: Das hat Gott getan. (Nehemia 6,15–16)", "won", "32"];
   $("over").className = "ov on " + T[2]; $("ovh").textContent = T[0]; $("ovp").textContent = T[1];
   o === "spione" ? K.lose() : K.fanfare();
-  setTimeout(() => seq([T[0] + " " + T[1].replace(/\(.*\)/, "")]), 1500);
+  setTimeout(() => seq([T[3]]), 1500);
 }
+
+function tippLines(p) {
+  const t = (p.morning && p.morning.tipp) || {};
+  return Object.values(t).sort((a, b) => a.t - b.t).map(x => `<li class="tipp">${esc(x.name)} ${x.saved ? "wurde angetippt, aber die Wächter haben sie geheilt!" : "wurde sabotiert und arbeitet heute nicht."}</li>`).join("");
+}
+function onTipp(p, old) {
+  const now = (p.morning && p.morning.tipp) || {}, before = (old && old.morning && old.morning.tipp) || {};
+  const neu = Object.keys(now).filter(k => !before[k]);
+  if (!neu.length) return;
+  document.querySelectorAll("#mlist .tipp").forEach(e => e.remove());
+  $("mlist").insertAdjacentHTML("beforeend", tippLines(p));
+  $("morning").classList.add("on");
+  neu.forEach(k => { const x = now[k]; K.gong(); seq([x.saved ? "17" : "16"].concat(anyRec ? [] : [x.name + (x.saved ? " wurde angetippt, aber die Wächter haben sie geheilt!" : " wurde sabotiert und arbeitet heute nicht.")])); });
+}
+
+/* ---------- Variante „vorne“: Spione tippen an der Leinwand ---------- */
+const localGone = new Set();
+let tap = null; // {code, fid, picked:[], mode}
+function tapStart() { tap = { code: "" }; tapDraw(); }
+function tapEnd() { tap = null; $("tapUI").classList.remove("on"); document.body.classList.remove("tapping"); }
+function tapDraw(msg) {
+  const el = $("tapUI"); if (!tap) { el.classList.remove("on"); return; }
+  el.classList.add("on");
+  document.body.classList.toggle("tapping", !!tap.fid && tap.mode !== "sab");
+  if (msg) { el.innerHTML = `<h2>${esc(msg)}</h2><p>Geht leise zurück auf euren Platz.</p>`; return; }
+  if (!tap.fid) {
+    el.innerHTML = `<h2>Spione: euren Code eingeben</h2><div class="disp">${"•".repeat(tap.code.length) || "&nbsp;"}</div><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join("")}<button data-k="x" class="sec">⌫</button><button data-k="0">0</button><button data-k="ok">OK</button></div><p class="err" id="tapErr"></p>`;
+    return;
+  }
+  const max = C.steineProSpion;
+  if (tap.mode === "sab" && S.pub.sabmode === "koerper") {
+    el.innerHTML = `<h2>Familie antippen</h2><p>Geht leise zu der Familie und tippt beide sanft auf die Schulter. Dann leise zurück auf euren Platz.</p><button class="red" data-k="koerper">Ja, wir tippen eine Familie an</button> <button class="sec" data-k="back">Zurück</button>`;
+    return;
+  }
+  if (tap.mode === "sab") {
+    const mates = (S.roles[tap.fid].mates || []);
+    const ids = Object.keys(S.fam).filter(id => id !== tap.fid && S.fam[id].st !== "haft" && !mates.includes(fname(S.fam[id]))).sort((a, b) => (S.fam[a].n || 99) - (S.fam[b].n || 99));
+    el.innerHTML = `<h2>Welche Familie sabotiert ihr?</h2><div class="fl">${ids.map(id => `<button class="sec" data-f="${id}">${esc(fname(S.fam[id]))}</button>`).join("")}</div><button class="sec" data-k="back">Zurück</button>`;
+    return;
+  }
+  el.innerHTML = `<h2>${esc(fname(S.fam[tap.fid]))}</h2><p>Tippt ${max} Steine an der Mauer an. Gefallen: <b>${tap.picked.length}</b> von ${max}</p>${tap.picked.length ? "" : `<button class="sec" data-k="sab">Lieber eine Familie sabotieren</button>`}`;
+}
+$("tapUI").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b || !tap) return;
+  const k = b.dataset.k, p = S.pub;
+  if (b.dataset.f) { await DB.set(P("act/" + p.round + "/" + tap.fid), { t: "sab", z: b.dataset.f }); tapDone(); return; }
+  if (k === "sab") { tap.mode = "sab"; tapDraw(); return; }
+  if (k === "koerper") { await DB.set(P("act/" + p.round + "/" + tap.fid), { t: "sab", koerper: true }); tapDone("Jetzt leise antippen!"); return; }
+  if (k === "back") { tap.mode = null; tapDraw(); return; }
+  if (k === "x") tap.code = tap.code.slice(0, -1);
+  else if (k === "ok") {
+    const id = Object.keys(S.roles).find(i => S.roles[i].code === tap.code);
+    const acts = (S.act && S.act[p.round]) || {};
+    if (id && S.roles[id].role === "spion" && S.fam[id] && S.fam[id].st !== "haft") {
+      if (acts[id]) { tap.code = ""; tapDraw(); $("tapErr").textContent = "Ihr habt heute Nacht schon gewählt."; return; }
+      tap.fid = id; tap.picked = []; tap.mode = null;
+    } else { tap.code = ""; tapDraw(); $("tapErr").textContent = "Dieser Code passt nicht. Nochmal versuchen."; return; }
+  } else if (k && tap.code.length < 4) tap.code += k;
+  tapDraw();
+});
+$("stage").addEventListener("pointerdown", async e => {
+  if (!tap || !tap.fid || tap.mode === "sab" || e.target.closest("#tapUI")) return;
+  const i = MAUER.hit(e.clientX, e.clientY);
+  if (i < 0 || !shown || !shown[i] || tap.picked.includes(i)) return;
+  tap.picked.push(i); localGone.add(i); shown[i] = 0; MAUER.fall(i); K.thud(); render();
+  if (tap.picked.length >= C.steineProSpion) { await DB.set(P("act/" + S.pub.round + "/" + tap.fid), { t: "steine", s: tap.picked.slice() }); tapDone(); }
+  else tapDraw();
+});
+function tapDone(msg) { tap = { code: "" }; tapDraw(msg || "Erledigt!"); setTimeout(() => { if (tap && !tap.fid && S.pub && S.pub.phase === "spione") tapDraw(); }, 3000); }
 
 /* ---------- Daten ---------- */
 function onPub(p) {
@@ -277,6 +397,7 @@ function onPub(p) {
   applyAv(p, old);
   wallUpdate(p.stones || [], !!old && ready);
   if (ready && phaseChanged && old) onPhase(p);
+  if (ready && old && !phaseChanged) onTipp(p, old);
   if (ready && p.reveal && (!old || !old.reveal || old.reveal.t !== p.reveal.t)) onReveal(p.reveal);
   if (!p.over) { S.overShown = null; $("over").classList.remove("on"); }
   else if (ready && p.phase !== "morgen" && !p.reveal) showOver(p.over);
@@ -296,7 +417,8 @@ $("go").onclick = async () => {
   K.unlock(); $("perr").textContent = "";
   try { await boot($("pw").value || localStorage.getItem(PWKEY)); }
   catch (e) { $("perr").textContent = e.message || "Fehler"; return; }
-  $("start").remove(); ready = true;
+  $("start").remove(); ready = true; preloadRec();
+  if (S.pub && S.pub.phase === "spione" && S.pub.variant === "tablet") tapStart();
   if (S.pub && S.pub.phase !== "lobby") $("cap").textContent = "";
 };
 if (localStorage.getItem(PWKEY)) $("pw").placeholder = "Passwort gespeichert, einfach Start";
@@ -308,7 +430,7 @@ function applyAv(p, old) {
   const av = Object.assign({ voice: true, sound: true, vol: 0.9 }, p.av);
   voiceOn = av.voice; if (!voiceOn) hush();
   if (K.on !== av.sound) K.on = av.sound;
-  K.volume(av.vol);
+  K.volume(av.vol); VOL = av.vol;
   if (ready && p.test && (!old || !old.test || old.test.t !== p.test.t)) {
     if (p.test.k === "stimme") seq(["Es wird Nacht über Jerusalem. Alle gehen ruhig schlafen."]); else K.schofar();
   }
