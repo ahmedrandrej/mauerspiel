@@ -21,7 +21,7 @@ th{color:var(--mut);font-size:13px}
 td select{min-height:38px;font-size:14px;padding:0 6px}
 td button{min-height:36px;font-size:14px;padding:0 10px}
 .r-spion{color:#ff8a78;font-weight:700}.r-prophet{color:#b89af0;font-weight:700}.r-waechter{color:#7ab8f0;font-weight:700}
-.on{outline:3px solid #fff}
+.on{background:var(--gold)!important;color:#1d1209!important}
 .mon li{margin:4px 0}
 .tb{display:grid;grid-template-columns:minmax(0,1fr) 3em;gap:8px;align-items:center;margin:4px 0}
 .tb .b{height:14px;background:var(--red);border-radius:4px}
@@ -61,13 +61,14 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
         <div class="row"><select id="jump" style="flex:1"></select><button class="sec" id="jgo">Los</button></div>
       </div>
       <div class="card">
-        <h3>Mauer und Challenge</h3>
-        <div class="row"><span id="st" style="font:800 26px Cinzel,serif"></span><button class="sec" data-st="-1">Stein −1</button><button class="sec" data-st="1">Stein +1</button><button class="sec" data-st="2">+2</button></div>
-        <p class="small mut">Challenge: Frauen gegen Männer</p>
-        <div class="row"><button class="sec" id="chal">Challenge jetzt einschieben</button></div>
-        <div class="row" style="margin-top:6px"><span>Frauen <b id="sf">0</b></span><button class="sec" data-sc="f,1">+1</button><button class="sec" data-sc="f,-1">−1</button><span style="margin-left:10px">Männer <b id="sm">0</b></span><button class="sec" data-sc="m,1">+1</button><button class="sec" data-sc="m,-1">−1</button></div>
+        <h3>Leinwand: Ton und Stimme</h3>
+        <div class="row"><button class="sec" id="avVoice">Stimme</button><button class="sec" id="avSound">Ton und Musik</button></div>
+        <div class="row" style="margin-top:6px"><span>Lautstärke <b id="avVol"></b></span><button class="sec" data-vol="-0.1">leiser</button><button class="sec" data-vol="0.1">lauter</button></div>
+        <div class="row" style="margin-top:6px"><button class="sec" data-test="stimme">Stimme testen</button><button class="sec" data-test="schofar">Schofar testen</button></div>
+        <p class="small mut">Mauer</p>
+        <div class="row"><span id="st" style="font:800 22px Cinzel,serif"></span><button class="sec" data-st="-1">Stein −1</button><button class="sec" data-st="1">Stein +1</button></div>
         <p class="small mut">Text auf der Leinwand</p>
-        <div class="row"><input id="txt" placeholder="z. B. Frage 3: Wie viele Tage dauerte der Bau?" style="flex:1"><button class="sec" id="txtGo">Zeigen</button><button class="sec" id="txtX">Weg</button></div>
+        <div class="row"><input id="txt" placeholder="z. B. Noch 5 Minuten bis zur Pause" style="flex:1"><button class="sec" id="txtGo">Zeigen</button><button class="sec" id="txtX">Weg</button></div>
       </div>
       <div class="card" id="monBox">
         <h3 id="monT">Diese Nacht</h3>
@@ -82,6 +83,7 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
     </div>
     <div class="card">
       <div class="row" style="justify-content:space-between"><h3 style="margin:0">Familien (<span id="fc">0</span>)</h3><button id="deal">Rollen verteilen und starten</button></div>
+      <div class="row" id="bots" style="margin:8px 0"><button class="sec" id="botAdd">+ 5 Testfamilien</button><button class="sec" id="botDel">Testfamilien entfernen</button><span class="small mut">Zum Ausprobieren mit wenigen Handys. Eure echten Handys bekommen dann die Sonderrollen (Spion, Prophet, Wächter).</span></div>
       <p class="small mut" id="dealHint">Wenn alle angemeldet sind: Rollen verteilen. Danach kannst du Rollen hier noch ändern. Wer später kommt, wird automatisch Bauleute.</p>
       <div class="scroll"><table><thead><tr><th>Nr</th><th>Familie</th><th class="hide-s">Handys</th><th>Rolle</th><th>Beruf</th><th class="hide-s">iPad-Code</th><th>Status</th><th></th></tr></thead><tbody id="ft"></tbody></table></div>
     </div>
@@ -107,13 +109,17 @@ function render() {
   const p = S.pub; if (!p || !PH[p.phase]) return;
   const def = PH[p.phase];
   $("phn").textContent = def.t + (p.phase !== "lobby" ? " · Runde " + p.round : "");
-  let nx = def.next; if (p.phase === "challenge") nx = p.back || "markt";
+  const nx = def.next;
   $("next").textContent = p.phase === "lobby" ? "Rollen verteilen und starten ▶" : nx ? "Weiter: " + PH[nx].t + " ▶" : "Spiel ist zu Ende";
   $("next").disabled = !nx;
   document.querySelectorAll("[data-var]").forEach(b => b.classList.toggle("on", b.dataset.var === p.variant));
   document.querySelectorAll("[data-vote]").forEach(b => b.classList.toggle("on", b.dataset.vote === p.vote));
   $("st").textContent = up(p.stones) + " Steine";
-  $("sf").textContent = (p.score && p.score.f) || 0; $("sm").textContent = (p.score && p.score.m) || 0;
+  const av = Object.assign({ voice: true, sound: true, vol: 0.9 }, p.av);
+  $("avVoice").textContent = av.voice ? "Stimme: an" : "Stimme: aus"; $("avVoice").classList.toggle("on", av.voice);
+  $("avSound").textContent = av.sound ? "Ton und Musik: an" : "Ton und Musik: aus"; $("avSound").classList.toggle("on", av.sound);
+  $("avVol").textContent = Math.round(av.vol * 100) + " %";
+  $("bots").hidden = !!p.rolesOut;
   $("deal").hidden = !!p.rolesOut; $("dealHint").hidden = !!p.rolesOut;
   // Familien
   const ids = Object.keys(S.fam).sort((a, b) => (S.fam[a].n || 999) - (S.fam[b].n || 999) || (S.fam[a].t || 0) - (S.fam[b].t || 0));
@@ -122,7 +128,7 @@ function render() {
   $("ft").innerHTML = ids.map(id => {
     const f = S.fam[id], r = S.roles[id];
     const status = [f.st === "haft" ? '<span class="badge red">verhaftet</span>' : "", f.sab === p.round ? '<span class="badge blue">sabotiert</span>' : ""].join(" ");
-    return `<tr><td>${f.n || ""}</td><td>${esc(f.name)}</td><td class="hide-s">${Object.keys(S.dev[id] || {}).length}</td>
+    return `<tr><td>${f.n || ""}</td><td>${esc(f.name)}${f.bot ? ' <span class="badge">Test</span>' : ""}</td><td class="hide-s">${Object.keys(S.dev[id] || {}).length}</td>
       <td class="r-${r ? r.role : ""}">${r ? roleSel(id, r.role) : "–"}</td><td>${r ? esc(r.beruf) : ""}</td><td class="hide-s">${r && r.role === "spion" ? esc(r.code) : ""}</td><td>${status}</td>
       <td>${p.rolesOut ? "" : `<button class="sec" data-del="${id}">Entfernen</button>`}</td></tr>`;
   }).join("") || `<tr><td colspan="8" class="mut">Noch niemand angemeldet. Öffne die Leinwand: dort ist der QR-Code.</td></tr>`;
@@ -158,13 +164,18 @@ $("stopT").onclick = act(() => M.stopTime());
 document.querySelectorAll("[data-var]").forEach(b => b.onclick = act(() => pubSet({ variant: b.dataset.var })));
 document.querySelectorAll("[data-vote]").forEach(b => b.onclick = act(() => pubSet({ vote: b.dataset.vote })));
 $("jgo").onclick = act(() => M.go($("jump").value));
-$("chal").onclick = act(() => M.go("challenge"));
+const avSet = patch => pubSet({ av: Object.assign({ voice: true, sound: true, vol: 0.9 }, S.pub.av, patch) });
+$("avVoice").onclick = act(() => avSet({ voice: !(S.pub.av ? S.pub.av.voice : true) }));
+$("avSound").onclick = act(() => avSet({ sound: !(S.pub.av ? S.pub.av.sound : true) }));
+document.querySelectorAll("[data-vol]").forEach(b => b.onclick = act(() => { const v = (S.pub.av && S.pub.av.vol != null) ? S.pub.av.vol : 0.9; return avSet({ vol: Math.round(Math.min(1, Math.max(0, v + +b.dataset.vol)) * 10) / 10 }); }));
+document.querySelectorAll("[data-test]").forEach(b => b.onclick = act(() => pubSet({ test: { k: b.dataset.test, t: DB.now() } })));
+$("botAdd").onclick = act(() => M.addBots(5));
+$("botDel").onclick = act(() => M.removeBots());
 document.querySelectorAll("[data-st]").forEach(b => b.onclick = act(async () => {
   const d = +b.dataset.st, s = (S.pub.stones || []).slice();
   for (let k = 0; k < Math.abs(d); k++) { if (d > 0) { const i = s.lastIndexOf(0); if (i >= 0) s[i] = 1; } else { const i = s.indexOf(1); if (i >= 0) s[i] = 0; } }
   await pubSet({ stones: s, over: up(s) <= C.faellt ? "spione" : null });
 }));
-document.querySelectorAll("[data-sc]").forEach(b => b.onclick = act(async () => { const [k, d] = b.dataset.sc.split(","); const sc = Object.assign({ f: 0, m: 0 }, S.pub.score); sc[k] = Math.max(0, sc[k] + +d); await pubSet({ score: sc }); }));
 $("txtGo").onclick = act(() => pubSet({ text: $("txt").value.slice(0, 200) }));
 $("txtX").onclick = act(() => { $("txt").value = ""; return pubSet({ text: "" }); });
 $("arrGo").onclick = act(async () => { const id = $("arr").value; if (!id) return; await M.arrest(id); });

@@ -38,7 +38,7 @@ body.markt #wall{opacity:0}
 #title h1{font-size:6vh;margin:0}
 #title div{font-size:2.6vh;font-weight:700;color:var(--gold)}
 #cap{left:8vw;right:8vw;bottom:24vh;text-align:center;font:700 4.4vh/1.25 "Source Sans 3",sans-serif}
-#score{left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr auto 1fr;gap:2vw;align-items:center;padding:1.4vh 10vw 1.4vh 3vw;background:#120d0ae6;text-shadow:none}
+#score{left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr auto 1fr;gap:2vw;align-items:center;padding:1.4vh 3vw;background:#120d0ae6;text-shadow:none}
 .side{display:flex;align-items:center;gap:1vw;font-size:2.4vh;font-weight:700}
 .side h3{font-size:3.4vh;margin:0}
 .side.r{justify-content:flex-end}
@@ -71,18 +71,9 @@ body:has(#morning.on) #cap,body:has(#reveal.on) #cap,body:has(#over.on) #cap{vis
 #tally.on{display:grid}
 .tb{display:grid;grid-template-columns:14em minmax(0,1fr) 3em;gap:1vw;align-items:center;font-size:2.8vh;font-weight:700;text-shadow:0 2px 8px #000}
 .tb .bar{height:3.4vh;background:var(--red);border-radius:.6vh}
-#chal{position:absolute;left:0;right:0;top:22vh;display:none;justify-content:center;gap:8vw}
-#chal.on{display:flex}
-#chal div{text-align:center;text-shadow:0 2px 14px #000}
-#chal b{display:block;font:800 16vh/1 Cinzel,serif}
-#chal span{font:800 4.5vh Cinzel,serif}
 #over.lost h2{color:#ff8a78}#over.won h2{color:var(--gold)}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:#120d0aee;z-index:20}
 #start .card{width:min(440px,92vw);display:grid;gap:12px}
-#gear{position:fixed;right:10px;bottom:10px;z-index:15;opacity:.25;background:#4a3a2c;color:#fff;min-height:36px;font-size:14px}
-#gear:hover{opacity:1}
-#set{position:fixed;right:10px;bottom:56px;z-index:16;display:none;width:min(360px,92vw);gap:10px}
-#set.on{display:grid}
 .demo{position:fixed;left:10px;bottom:10px;z-index:15;background:#5a3a8a;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px}
 </style>
 </head>
@@ -97,7 +88,6 @@ body:has(#morning.on) #cap,body:has(#reveal.on) #cap,body:has(#over.on) #cap{vis
   <div class="hud" id="timer"></div>
   <div class="hud" id="cap"></div>
   <div id="tally"></div>
-  <div id="chal"><div><b id="cf">0</b><span>Frauen</span></div><div><b id="cm">0</b><span>Männer</span></div></div>
   <div class="hud" id="score">
     <div class="side l"><h3>Bauleute</h3><div class="meter"><i id="mB"></i></div><span id="tB"></span></div>
     <div id="lead"></div>
@@ -108,17 +98,9 @@ body:has(#morning.on) #cap,body:has(#reveal.on) #cap,body:has(#over.on) #cap{vis
   <div class="ov" id="reveal"><div class="card"><p id="rv1"></p><div class="big" id="rv2"></div><p id="rv3"></p></div></div>
   <div class="ov" id="over"><div><h2 id="ovh"></h2><p id="ovp"></p></div></div>
 </div>
-<button id="gear">Einstellungen</button>
-<div id="set" class="card">
-  <h3>Leinwand</h3>
-  <label class="small">Stimme<select id="vsel"></select></label>
-  <label class="small">Lautstärke<input id="vol" type="range" min="0" max="1" step="0.05" value="0.9"></label>
-  <div class="row"><button class="sec" id="tVoice">Stimme an</button><button class="sec" id="tSnd">Ton an</button><button class="sec" id="fs">Vollbild</button></div>
-  <div class="row"><button class="sec" id="testV">Stimme testen</button><button class="sec" id="testS">Schofar testen</button></div>
-</div>
 <div id="start"><div class="card">
   <h2>Leinwand starten</h2>
-  <p class="small mut">Einmal klicken, damit Ton und Stimme laufen. Beim ersten Mal das Admin-Passwort eingeben.</p>
+  <p class="small mut">Einmal tippen, damit Ton und Stimme laufen. Beim ersten Mal das Admin-Passwort eingeben. Alles Weitere steuerst du im Admin auf deinem Handy. Doppelt tippen = Vollbild.</p>
   <input id="pw" type="password" placeholder="Admin-Passwort" autocomplete="current-password">
   <p class="err" id="perr"></p>
   <button id="go" class="wide">Start</button>
@@ -147,12 +129,9 @@ function voices() {
   return vs.sort((a, b) => score(b) - score(a));
 }
 function fillVoices() {
-  const vs = voices(), saved = localStorage.getItem("mauer-voice");
-  $("vsel").innerHTML = vs.map(v => `<option ${v.name === saved ? "selected" : ""}>${esc(v.name)}</option>`).join("") || "<option>Keine deutsche Stimme gefunden</option>";
-  voice = vs.find(v => v.name === saved) || vs[0] || null;
+  voice = voices()[0] || null;
 }
 if (SS) { fillVoices(); SS.onvoiceschanged = fillVoices; }
-$("vsel").onchange = () => { localStorage.setItem("mauer-voice", $("vsel").value); fillVoices(); };
 let sayTok = 0;
 function hush() { sayTok++; try { SS && SS.cancel(); } catch (e) {} }
 function say(t, keepCap) {
@@ -204,8 +183,6 @@ function render() {
   const lost = Math.min(C.steine - up(p.stones), C.steine - C.faellt), maxL = C.steine - C.faellt;
   $("tB").textContent = `${caught} von ${ns} Spionen gefasst`; $("tS").textContent = `${lost} von ${maxL} Steinen zerstört`;
   $("mB").style.width = (caught / ns * 100) + "%"; $("mS").style.width = (lost / maxL * 100) + "%";
-  $("chal").classList.toggle("on", p.phase === "challenge");
-  $("cf").textContent = (p.score && p.score.f) || 0; $("cm").textContent = (p.score && p.score.m) || 0;
   if (p.text !== undefined && p.text !== (prev && prev.text) && p.text) $("cap").textContent = p.text;
   // Abstimmungsergebnis
   const showT = p.vote === "handy" && p.phase === "ergebnis" && !p.reveal;
@@ -251,7 +228,6 @@ async function onPhase(p) {
   if (ph === "verteidigung") { K.gong(); return seq([800, "Gericht! Die beschuldigten Familien kommen nach vorne. Jede Familie darf sich verteidigen: Warum seid ihr keine Spione?"]); }
   if (ph === "abstimmung") { K.gong(); return seq([600, p.vote === "handy" ? "Abstimmung! Stimmt jetzt auf eurem Handy ab: Wer sind die Spione? Eine Stimme pro Familie." : "Abstimmung! Alle stehen auf und stellen sich hinter die Familie, die sie für Spione halten. Wer keinen verdächtigt, bleibt sitzen."]); }
   if (ph === "ergebnis") { K.gong(); return seq([600, p.vote === "handy" ? "Die Stimmen sind gezählt. Wer wird verhaftet?" : "Stopp! Wir zählen die Schlangen. Wer wird verhaftet?"]); }
-  if (ph === "challenge") { K.fanfare(); return seq([1200, "Challenge! Frauen gegen Männer. Wer gewinnt, holt Steine zurück."]); }
 }
 async function morning(p) {
   const m = p.morning || { fallen: [], sab: [] };
@@ -298,6 +274,7 @@ function onPub(p) {
   const old = prev; S.pub = p; if (!p) return;
   const phaseChanged = !old || old.phase !== p.phase || old.round !== p.round;
   if (phaseChanged && p.phase === "morgen") holdFall = ((p.morning && p.morning.fallen) || []).slice();
+  applyAv(p, old);
   wallUpdate(p.stones || [], !!old && ready);
   if (ready && phaseChanged && old) onPhase(p);
   if (ready && p.reveal && (!old || !old.reveal || old.reveal.t !== p.reveal.t)) onReveal(p.reveal);
@@ -326,15 +303,21 @@ if (localStorage.getItem(PWKEY)) $("pw").placeholder = "Passwort gespeichert, ei
 $("pw").onkeydown = e => { if (e.key === "Enter") $("go").click(); };
 if (DB.demo) { const d = document.createElement("div"); d.className = "demo"; d.textContent = "Testmodus"; document.body.appendChild(d); }
 
-/* ---------- Einstellungen ---------- */
-$("gear").onclick = () => $("set").classList.toggle("on");
-$("vol").oninput = () => K.volume(+$("vol").value);
-$("tVoice").onclick = () => { voiceOn = !voiceOn; $("tVoice").textContent = voiceOn ? "Stimme an" : "Stimme aus"; if (!voiceOn) hush(); };
-$("tSnd").onclick = () => { K.on = !K.on; $("tSnd").textContent = K.on ? "Ton an" : "Ton aus"; };
-$("fs").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
-$("testV").onclick = () => seq(["Es wird Nacht über Jerusalem. Alle gehen ruhig schlafen."]);
-$("testS").onclick = () => K.schofar();
-addEventListener("keydown", e => { if (e.key === "f" || e.key === "F") $("fs").click(); });
+/* ---------- Einstellungen kommen vom Admin ---------- */
+function applyAv(p, old) {
+  const av = Object.assign({ voice: true, sound: true, vol: 0.9 }, p.av);
+  voiceOn = av.voice; if (!voiceOn) hush();
+  if (K.on !== av.sound) K.on = av.sound;
+  K.volume(av.vol);
+  if (ready && p.test && (!old || !old.test || old.test.t !== p.test.t)) {
+    if (p.test.k === "stimme") seq(["Es wird Nacht über Jerusalem. Alle gehen ruhig schlafen."]); else K.schofar();
+  }
+  if (ready && old && p.phase === "markt" && av.sound && (!old.av || !old.av.sound)) K.ambience("markt");
+  if (ready && old && PH[p.phase].night && av.sound && (!old.av || !old.av.sound)) K.ambience("nacht");
+}
+const fsToggle = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
+$("stage").addEventListener("dblclick", fsToggle);
+addEventListener("keydown", e => { if (e.key === "f" || e.key === "F") fsToggle(); });
 }
 </script>
 </body>

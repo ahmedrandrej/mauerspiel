@@ -111,7 +111,6 @@ const PH = {
   verteidigung: { t: "Gericht: Verteidigung",    next: "abstimmung",   dur: "verteidigung" },
   abstimmung:   { t: "Abstimmung",               next: "ergebnis",     dur: "abstimmung" },
   ergebnis:     { t: "Urteil",                   next: "schlaf" },
-  challenge:    { t: "Challenge",                next: null },
   ende:         { t: "Spielende",                next: null }
 };
 
@@ -122,7 +121,7 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const rid = () => Math.random().toString(36).slice(2, 8);
 const up = st => (st || []).reduce((a, b) => a + (b ? 1 : 0), 0);
 const fname = f => f ? (f.n ? f.n + " · " : "") + f.name : "?";
-const fresh = () => ({ phase: "lobby", seq: 1, round: 1, startAt: 0, dur: 0, stones: Array(C.steine).fill(1), variant: "handy", vote: "raum", score: { f: 0, m: 0 }, text: "" });
+const fresh = () => ({ phase: "lobby", seq: 1, round: 1, startAt: 0, dur: 0, stones: Array(C.steine).fill(1), variant: "handy", vote: "raum", text: "", av: { voice: true, sound: true, vol: 0.9 } });
 function left(pub) { if (!pub || !pub.dur) return 0; return Math.max(0, Math.ceil((pub.startAt + pub.dur * 1000 - DB.now()) / 1000)); }
 const mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 
@@ -162,7 +161,8 @@ async function deal() {
   const ids = Object.keys(fam).sort((a, b) => (fam[a].t || 0) - (fam[b].t || 0));
   if (ids.length < 5) throw new Error("Es braucht mindestens 5 Familien.");
   const ns = Math.min(C.spione, Math.max(1, Math.floor(ids.length / 5)));
-  const order = shuffle(ids);
+  const real = shuffle(ids.filter(i => !fam[i].bot)), bots = shuffle(ids.filter(i => fam[i].bot));
+  const order = bots.length ? real.concat(bots) : shuffle(ids);
   const roles = {};
   const berufe = shuffle(ids.map((_, k) => BERUFE[k % BERUFE.length][0]));
   const codes = shuffle(Array.from({ length: 9000 }, (_, k) => 1000 + k)).slice(0, ids.length);
@@ -213,7 +213,6 @@ async function go(phase, expectSeq) {
     p.phase = phase; p.seq++; p.round = round; p.startAt = DB.now();
     p.dur = def.dur ? C.zeiten[def.dur] : 0;
     if (phase === "schlaf") { p.reveal = null; p.morning = null; p.hint = null; }
-    if (phase === "challenge") p.back = pub0.phase === "challenge" ? (pub0.back || "markt") : (PH[pub0.phase].next || "schlaf");
     Object.assign(p, pre);
     return p;
   });
@@ -221,8 +220,7 @@ async function go(phase, expectSeq) {
 }
 async function next(expectSeq) {
   const pub = await DB.get(P("pub")); if (!pub) return;
-  let nx = PH[pub.phase] && PH[pub.phase].next;
-  if (pub.phase === "challenge") nx = pub.back || "markt";
+  const nx = PH[pub.phase] && PH[pub.phase].next;
   if (!nx) return;
   if (pub.phase === "lobby") return deal();
   await go(nx, expectSeq || pub.seq);
@@ -278,6 +276,19 @@ async function addTime(sec) {
   await DB.tx(P("pub"), p => { if (!p) return undefined; const l = left(p); p.startAt = DB.now(); p.dur = Math.max(0, l + sec); p.seq++; return p; });
 }
 async function stopTime() { await DB.tx(P("pub"), p => { if (!p) return undefined; p.dur = 0; p.seq++; return p; }); }
+const TESTNAMEN = ["Abraham", "Boas", "Debora", "Esra", "Gideon", "Hanna", "Josua", "Kaleb", "Lea", "Mirjam"];
+async function addBots(k) {
+  const fam = (await DB.get(P("fam"))) || {};
+  const have = Object.values(fam).map(f => f.name);
+  const upd = {}; let c = 0;
+  for (const n of TESTNAMEN) { if (c >= k) break; const name = "Test " + n; if (have.includes(name)) continue; upd["fam/t" + rid() + rid()] = { name, t: DB.now() + c, bot: true }; c++; }
+  await DB.update(P(), upd);
+}
+async function removeBots() {
+  const fam = (await DB.get(P("fam"))) || {};
+  const upd = {}; for (const id in fam) if (fam[id].bot) { upd["fam/" + id] = null; upd["roles/" + id] = null; }
+  await DB.update(P(), upd);
+}
 async function resetGame() {
   await DB.update(P(), { pub: fresh(), fam: null, famcode: null, famdev: null, roles: null, priv: null, act: null, votes: null });
 }
@@ -331,5 +342,5 @@ function stonePicker(el, stones, max, picked, onChange) {
 }
 
 window.M = { C, GAME, P, DB, BERUFE, ROLLEN, SABO_TEXT, PH, TORE, $, esc, shuffle, rid, up, fname, left, mmss, fresh,
-  ownerLogin, deal, changeRole, go, next, arrest, resetGame, addTime, stopTime, autopilot, stonePicker };
+  ownerLogin, deal, changeRole, go, next, arrest, resetGame, addTime, stopTime, addBots, removeBots, autopilot, stonePicker };
 })();
