@@ -180,7 +180,7 @@ function endView() {
 }
 
 function render() {
-  const p = S.pub;
+  const p = S.pub && PH[S.pub.phase] ? S.pub : null;
   document.body.classList.toggle("nacht", !!(p && PH[p.phase] && PH[p.phase].night));
   $("phase").textContent = p ? (PH[p.phase] ? PH[p.phase].t : "") + (p.phase !== "lobby" ? " · Runde " + p.round : "") : "";
   if (!p) { app.innerHTML = `<div class="card"><p>Das Spiel ist noch nicht eröffnet. Bitte kurz warten.</p></div>`; return; }

@@ -294,6 +294,7 @@ function showOver(o) {
 
 /* ---------- Daten ---------- */
 function onPub(p) {
+  if (p && !PH[p.phase]) return;
   const old = prev; S.pub = p; if (!p) return;
   const phaseChanged = !old || old.phase !== p.phase || old.round !== p.round;
   if (phaseChanged && p.phase === "morgen") holdFall = ((p.morning && p.morning.fallen) || []).slice();

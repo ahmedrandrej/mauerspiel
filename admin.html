@@ -104,8 +104,8 @@ if (DB.demo) $("demo").hidden = false;
 $("jump").innerHTML = Object.entries(PH).map(([k, v]) => `<option value="${k}">${esc(v.t)}</option>`).join("");
 
 function render() {
-  const p = S.pub; if (!p) return;
-  const def = PH[p.phase] || {};
+  const p = S.pub; if (!p || !PH[p.phase]) return;
+  const def = PH[p.phase];
   $("phn").textContent = def.t + (p.phase !== "lobby" ? " · Runde " + p.round : "");
   let nx = def.next; if (p.phase === "challenge") nx = p.back || "markt";
   $("next").textContent = p.phase === "lobby" ? "Rollen verteilen und starten ▶" : nx ? "Weiter: " + PH[nx].t + " ▶" : "Spiel ist zu Ende";

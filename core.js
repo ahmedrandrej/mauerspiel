@@ -57,7 +57,8 @@ function FireDB(cfg) {
   let db, auth, offset = 0, uid = null;
   return {
     demo: false, uid: () => uid,
-    async init() {
+    init() { return this._p || (this._p = this._init()); },
+    async _init() {
       firebase.initializeApp(cfg);
       auth = firebase.auth(); db = firebase.database();
       db.ref(".info/serverTimeOffset").on("value", s => { offset = s.val() || 0; });
@@ -128,6 +129,7 @@ const mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 /* ================= Admin-Anmeldung ================= */
 async function ownerLogin(pw) {
   pw = String(pw || "").trim(); if (pw.length < 4) throw new Error("Das Passwort braucht mindestens 4 Zeichen.");
+  await DB.init();
   try { await DB.set(P("owners/" + DB.uid()), pw); return "ok"; } catch (e) {}
   try { await DB.set("secret/" + GAME, pw); } catch (e) { throw new Error("Falsches Passwort."); }
   await DB.set(P("owners/" + DB.uid()), pw);
