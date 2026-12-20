@@ -432,7 +432,7 @@ function liedShow(p, old) {
   $("liedT").textContent = LIED.titel;
   $("liedPrev").textContent = i > 0 && i <= L.length ? L[i - 1].t : "";
   $("liedCur").textContent = i < 0 ? (l.play ? "Gleich geht es los!" : "Musikalische Pause!") : i >= L.length ? "Wunderbar gesungen!" : L[i].t;
-  $("liedWer").textContent = i < 0 ? (l.play ? "Schaut auf euer Handy." : "Wir singen zusammen „" + LIED.titel + "“. Jede Familie hat auf dem Handy ihre Zeilen bekommen. Wird euer Handy grün, singt ihr eure Zeile laut. „Freue, freue dich, o Christenheit!“ singen alle zusammen.") : i < L.length ? wer(i) : "";
+  $("liedWer").textContent = i < 0 ? (l.play ? "Schaut auf euer Handy." : "Wir singen zusammen „" + LIED.titel + "“. Jede Familie hat auf dem Handy ihre Zeile bekommen. Wird euer Handy grün, steht ihr auf und singt eure Zeile laut. Die allerletzte Zeile singen alle zusammen.") : i < L.length ? wer(i) : "";
   $("liedNext").textContent = i >= 0 && i + 1 < L.length ? "Danach: " + L[i + 1].t : "";
 }
 async function boot(pw) {

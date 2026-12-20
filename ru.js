@@ -1,6 +1,11 @@
 /* Russische Übersetzung für das Handy (Anzeige: Deutsch + Russisch). */
 window.RU = {
   t: {
+    "Eure Zeile:": "Ваша строчка:",
+    "Die allerletzte Zeile singen alle zusammen.": "Самую последнюю строчку поют все вместе.",
+    "JETZT IHR! Steht auf und singt:": "СЕЙЧАС ВЫ! Встаньте и пойте:",
+    "Gleich seid ihr dran! Macht euch bereit:": "Скоро ваша очередь! Приготовьтесь:",
+    "Wenn euer Handy grün wird, steht ihr auf und singt laut eure Zeile.": "Когда телефон станет зелёным, встаньте и громко пойте свою строчку.",
     "Ihr seid die letzten Spione! Heute dürft ihr Steine zerstören UND eine Familie sabotieren.": "Вы последние шпионы! Сегодня вы можете разрушить камни И саботировать семью.",
     "Steine pro Nacht:": "Камней за ночь:",
     "Steht leise auf, geht nach vorne und tippt eure Steine direkt an der Leinwand an. Dann leise zurück auf euren Platz.": "Тихо встаньте, подойдите вперёд и нажмите свои камни прямо на экране. Потом тихо вернитесь на место.",
