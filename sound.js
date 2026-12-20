@@ -2,6 +2,8 @@
    wird sie stattdessen gespielt: musik/nacht.mp3, musik/markt.mp3 */
 (function () {
 let ac = null, noise = null, master = null, on = true;
+// iPhone/iPad: Klänge auch bei Stummschalter spielen (sonst bleibt alles Erzeugte stumm)
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
 const A = () => {
   try {
     if (!ac) {
@@ -25,7 +27,7 @@ const S = {
   // Schofar: tiefer Ton, der nach oben bricht, rau und hornartig
   schofar(times = 1) {
     if (!A()) return;
-    if (FILES.schofar) { const a = FILES.schofar; try { a.volume = Math.min(1, master.gain.value); a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} return; } let t0 = ac.currentTime + 0.05;
+    if (FILES.schofar) { const a = FILES.schofar; try { a.muted = false; a.volume = Math.max(0.2, Math.min(1, master ? master.gain.value : 0.9)); a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} return; } let t0 = ac.currentTime + 0.05;
     const blast = (s, d, f1, f2) => {
       const lp = ac.createBiquadFilter(), bp = ac.createBiquadFilter(), g = ac.createGain();
       lp.type = "lowpass"; lp.frequency.setValueAtTime(500, s); lp.frequency.linearRampToValueAtTime(2600, s + 0.15); lp.frequency.linearRampToValueAtTime(1800, s + d);
@@ -46,7 +48,25 @@ const S = {
   chime() { if (!A()) return; const t = ac.currentTime; [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * 0.16, 1.4, "sine", 0.16)); S.birds(); },
   birds() { if (!A()) return; const t = ac.currentTime + 0.6; for (let i = 0; i < 9; i++) { const s = t + i * 0.2 + (i % 3) * 0.05, o = tone(2600, s, 0.12, "sine", 0.06); o.frequency.exponentialRampToValueAtTime(4200, s + 0.1); } },
   gong() { if (!A()) return; const t = ac.currentTime; [110, 220, 331, 442].forEach((f, i) => tone(f, t, 3.5 - i * 0.6, "sine", 0.22 / (i + 1))); },
-  tick() { if (!A()) return; tone(1100, ac.currentTime, 0.06, "square", 0.05); },
+  // Hahn: „Ki-ke-ri-kiii“
+  hahn() {
+    if (!A()) return; const t = ac.currentTime + 0.05;
+    const bp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain();
+    bp.type = "bandpass"; bp.frequency.value = 1400; bp.Q.value = 0.8; lp.type = "lowpass"; lp.frequency.value = 3500;
+    bp.connect(lp); lp.connect(g); g.connect(master); g.gain.value = 0.5;
+    const seg = [[0, 0.11, 560, 640], [0.16, 0.11, 640, 760], [0.32, 0.13, 760, 820], [0.5, 0.75, 880, 560]];
+    seg.forEach(([s0, d, f1, f2], k) => {
+      const o = ac.createOscillator(), o2 = ac.createOscillator(), e = ac.createGain(), vib = ac.createOscillator(), vg = ac.createGain();
+      o.type = "sawtooth"; o2.type = "square"; vib.frequency.value = 28; vg.gain.value = k === 3 ? 25 : 10;
+      vib.connect(vg); vg.connect(o.frequency); vg.connect(o2.frequency);
+      o.frequency.setValueAtTime(f1, t + s0); o2.frequency.setValueAtTime(f1 * 1.005, t + s0);
+      if (k === 3) { o.frequency.linearRampToValueAtTime(f1 * 1.12, t + s0 + 0.25); o2.frequency.linearRampToValueAtTime(f1 * 1.13, t + s0 + 0.25); }
+      o.frequency.linearRampToValueAtTime(f2, t + s0 + d); o2.frequency.linearRampToValueAtTime(f2, t + s0 + d);
+      e.gain.setValueAtTime(0.0001, t + s0); e.gain.linearRampToValueAtTime(0.35, t + s0 + 0.02); e.gain.setValueAtTime(0.35, t + s0 + d - 0.06); e.gain.linearRampToValueAtTime(0.0001, t + s0 + d);
+      o.connect(e); o2.connect(e); e.connect(bp); [o, o2, vib].forEach(x => { x.start(t + s0); x.stop(t + s0 + d + 0.05); });
+    });
+  },
+  tick() { if (!A()) return; const t = ac.currentTime; tone(820, t, 0.09, "sine", 0.35); nz(t, 0.03, "bandpass", 2400, 0.25); },
   drum(d = 3) { if (!A()) return; const t = ac.currentTime; for (let q = 0; q < d; q += 0.05) nz(t + q, 0.05, "lowpass", 900, 0.08 + 0.25 * q / d); nz(t + d, 0.5, "lowpass", 300, 0.8); tone(70, t + d, 0.6, "sine", 0.5); nz(t + d, 1.6, "highpass", 5000, 0.2); },
   fanfare() { if (!A()) return; const t = ac.currentTime; [[0, 392], [0.18, 523], [0.36, 659], [0.54, 784], [0.9, 1047]].forEach(([s, f], i) => { tone(f, t + s, i == 4 ? 1.4 : 0.3, "sawtooth", 0.09); tone(f / 2, t + s, i == 4 ? 1.4 : 0.3, "triangle", 0.12); }); },
   lose() { if (!A()) return; const t = ac.currentTime; [[0, 220], [0.5, 196], [1, 147]].forEach(([s, f]) => tone(f, t + s, 0.9, "sawtooth", 0.11)); setTimeout(() => S.thud(), 1300); },
@@ -58,7 +78,13 @@ const S = {
 let bg = null; // {kind, stop()}
 /* Aufnahmen statt erzeugter Klänge: klang/schofar.mp3 */
 const FILES = {};
-["schofar"].forEach(k => { const a = new Audio(); a.preload = "auto"; a.oncanplaythrough = () => { FILES[k] = a; }; a.src = "klang/" + k + ".mp3"; });
+// iPad lädt Audio erst nach einem Tipp. Darum beim Start einmal stumm anspielen (unlockFiles).
+["schofar"].forEach(k => { const a = new Audio(); a.preload = "auto"; a.oncanplaythrough = () => { FILES[k] = a; }; a.onerror = () => { a.bad = true; delete FILES[k]; }; a.src = "klang/" + k + ".mp3"; FILES["_" + k] = a; try { a.load(); } catch (e) {} });
+let unlocked = false;
+function unlockFiles() {
+  if (unlocked) return; unlocked = true;
+  ["schofar"].forEach(k => { const a = FILES["_" + k]; if (!a || a.bad) return; try { a.muted = true; const p = a.play(); const back = () => { a.pause(); a.currentTime = 0; a.muted = false; FILES[k] = a; }; p && p.then ? p.then(back).catch(() => {}) : back(); } catch (e) {} });
+}
 function fileLoop(url, vol) {
   return new Promise(res => {
     const a = new Audio(); a.src = url; a.loop = true; a.volume = vol;
@@ -130,7 +156,7 @@ async function ambience(kind) {
 }
 
 window.KLANG = Object.assign(S, {
-  unlock: () => !!A(),
+  unlock: () => { unlockFiles(); const x = A(); if (x) { const o = x.createOscillator(), g = x.createGain(); g.gain.value = 0.0001; o.connect(g); g.connect(x.destination); o.start(); o.stop(x.currentTime + 0.05); } return !!x; },
   ambience,
   set on(v) { on = v; if (!v) ambience(null); },
   get on() { return on; },

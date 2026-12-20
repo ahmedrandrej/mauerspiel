@@ -96,6 +96,7 @@ body.markt.bauAn #bau{display:block}
 #tapUI .pad button{min-height:8vh;font:800 4vh Cinzel,serif;background:#2a3360;color:#fff}
 #tapUI .fl{display:grid;gap:.8vh;max-height:52vh;overflow:auto;margin-bottom:1vh}
 body.tapping #wall{cursor:pointer}
+body.tapping #stage{touch-action:manipulation}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:#120d0aee;z-index:20}
 #start .card{width:min(440px,92vw);display:grid;gap:12px}
 .demo{position:fixed;left:10px;bottom:10px;z-index:15;background:#5a3a8a;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px}
@@ -256,7 +257,7 @@ setInterval(() => {
   T.classList.toggle("on", !!p.dur && p.phase !== "lobby");
   T.textContent = mmss(l); T.classList.toggle("low", l <= 10);
   if (p.dur && ready) {
-    if (l <= 5 && l > 0 && l !== S.lastTick) { S.lastTick = l; K.tick(); }
+    if (l <= 10 && l > 0 && l !== S.lastTick) { S.lastTick = l; K.tick(); }
     if (l === 0 && S.endedSeq !== p.seq && DB.now() < p.startAt + p.dur * 1000 + 3000) { S.endedSeq = p.seq; if (!PH[p.phase].auto) timeUp(p); }
   }
 }, 250);
@@ -271,26 +272,27 @@ async function onPhase(p) {
   const vorne = p.variant === "tablet";
   $("morning").classList.remove("on"); $("reveal").classList.remove("on");
   const ph = p.phase;
-  tapEnd();
+  tapEnd(); clearCap();
   if (!PH[ph].night && ph !== "markt") K.ambience(null);
+  if (PH[ph].night && ph !== "waechter") K.ambience("nacht");
   if (ph === "lobby") { clearCap(); return; }
   if (ph === "rollen") return seq(["01"]);
   if (ph === "schlaf") { localGone.clear(); K.ambience("nacht"); K.gong(); return seq([1200, "02"]); }
   if (ph === "spione") { const ok = await seq([p.round === 1 ? "03" : "04", vorne ? "06" : "05"].concat(p.sabmode === "koerper" ? ["36"] : [], [clearCap])); if (ok && vorne) tapStart(); return; }
-  if (ph === "prophet") return seq(["07", 1500, "08", clearCap]);
+  if (ph === "prophet") return seq(["07", 10000, "08", clearCap]);
   if (ph === "waechter") return seq(["09", 1200, () => K.wecker(), 3400, "10", clearCap]);
   if (ph === "morgen") return morning(p);
   if (ph === "hinweis") { K.gong(); return seq([800, "19", (p.hint || "")]); }
-  if (ph === "markt") { K.schofar(); await sleep(3400); K.ambience("markt"); return seq(["20"]); }
-  if (ph === "anklage") { K.schofar(); return seq([3400, "22"]); }
-  if (ph === "verteidigung") { K.gong(); return seq([800, "23"]); }
+  if (ph === "markt") { K.schofar(); await sleep(5800); K.ambience("markt"); return seq(["20"]); }
+  if (ph === "anklage") { K.schofar(); return seq([6000, "22"]); }
+  if (ph === "verteidigung") { K.schofar(); return seq([6000, "23"]); }
   if (ph === "abstimmung") { K.gong(); return seq([600, p.vote === "handy" ? "24" : "25"]); }
   if (ph === "ergebnis") { K.gong(); return seq([600, "26"]); }
 }
 async function morning(p) {
   const m = p.morning || { fallen: [], sab: [] };
   holdFall = (m.fallen || []).slice();
-  const ok = await seq(["11", 800, () => { document.body.classList.remove("nacht"); K.ambience(null); K.schofar(); }, 3600, () => K.chime(), "12", 600, "13", () => K.drum(2.5), 2900]);
+  const ok = await seq(["11", 800, () => { document.body.classList.remove("nacht"); K.ambience(null); K.schofar(); }, 6000, () => { K.chime(); setTimeout(() => K.hahn(), 900); }, 1800, "12", 600, "13", () => K.drum(2.5), 2900]);
   const fallNow = holdFall.slice(); holdFall = [];
   for (const i of fallNow) { if (shown && shown[i]) { MAUER.fall(i); K.thud(); shown[i] = 0; render(); await sleep(650); } }
   localGone.clear();
@@ -395,8 +397,25 @@ function onPub(p) {
   liedShow(p, old);
   render(); prev = JSON.parse(JSON.stringify(p));
 }
+/* ---------- Tests vom Admin ---------- */
+let testAmb = null;
+function testKlang(k) {
+  K.unlock();
+  const back = () => { const ph = S.pub && S.pub.phase; K.ambience(ph && PH[ph] && PH[ph].night ? "nacht" : ph === "markt" ? "markt" : null); };
+  if (k === "stimme") return seq(["02", clearCap]);
+  if (k === "schofar") return K.schofar();
+  if (k === "hahn") return K.hahn();
+  if (k === "tick") { [0, 1000, 2000].forEach(d => setTimeout(() => K.tick(), d)); return; }
+  if (k === "nacht" || k === "markt") { K.ambience(k); clearTimeout(testAmb); testAmb = setTimeout(back, 10000); return; }
+  if (k === "mauer") {
+    const st = (shown || []).slice();
+    st.forEach((v, i) => { if (v) setTimeout(() => { MAUER.fall(i); if (i % 6 === 0) K.thud(); }, Math.random() * 2500); });
+    setTimeout(() => { MAUER.set(shown || st); K.clack(); }, 9000);
+  }
+}
 /* ---------- Lied-Spiel ---------- */
 let liedAudio = null;
+addEventListener("pointerdown", () => { try { K.unlock(); } catch (e) {} }, { passive: true });
 setInterval(() => { if (ready) M.liedTick(S.pub); }, 300);
 function liedShow(p, old) {
   const l = p.lied, was = old && old.lied && old.lied.on, L = LIED.zeilen;
@@ -442,7 +461,7 @@ function applyAv(p, old) {
   if (K.on !== av.sound) K.on = av.sound;
   K.volume(av.vol); VOL = av.vol;
   if (ready && p.test && (!old || !old.test || old.test.t !== p.test.t)) {
-    if (p.test.k === "stimme") seq(["Es wird Nacht über Jerusalem. Alle gehen ruhig schlafen."]); else K.schofar();
+    testKlang(p.test.k);
   }
   if (ready && old && p.phase === "markt" && av.sound && (!old.av || !old.av.sound)) K.ambience("markt");
   if (ready && old && PH[p.phase].night && av.sound && (!old.av || !old.av.sound)) K.ambience("nacht");
