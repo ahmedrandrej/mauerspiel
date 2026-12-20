@@ -469,7 +469,7 @@ function applyAv(p, old) {
   if (ready && old && PH[p.phase].night && av.sound && (!old.av || !old.av.sound)) K.ambience("nacht");
 }
 const fsToggle = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
-$("stage").addEventListener("dblclick", fsToggle);
+$("stage").addEventListener("dblclick", () => { if (!tap) fsToggle(); });
 addEventListener("keydown", e => { if (e.key === "f" || e.key === "F") fsToggle(); });
 }
 </script>
