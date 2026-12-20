@@ -17,10 +17,10 @@ window.MAUER_CONFIG = {
   //   projectId: "mauerspiel", appId: "..." },
   spiel: "weihnachten",   // Name des Spiels in der Datenbank
   steine: 109,            // Steine der Mauer (so viele wie im Foto, mauer/stones.json)
-  faellt: 73,             // Mauer fällt, wenn nur noch so viele Steine stehen (also 36 zerstört)
+  faellt: 49,             // Ersatzwert. Die Mauer fällt bei 60 zerstörten Steinen (core.js: ZERST, PRO_NACHT = 15 je Nacht)
   wiederaufbau: 3,        // Spion verhaftet: so viele Steine zurück. Unschuldig verhaftet: so viele fallen.
   spione: 3,              // Spion-Paare
-  steineProSpion: 3,      // so viele Steine darf ein Spion-Paar pro Nacht zerstören
+  steineProSpion: 5,      // Ersatzwert. Automatisch: 15 Steine pro Nacht geteilt durch die freien Spione
   bau: { an: false, proStein: 3, max: 4 },   // Bau-Aufgabe am Markt (aus). an: true = je 3 richtige Antworten 1 Stein, höchstens 4 pro Markt
   zeiten: { schlaf: 10, spione: 60, prophet: 25, waechter: 15, markt: 180, anklage: 60, verteidigung: 120, abstimmung: 60, challenge: 120 }
 };

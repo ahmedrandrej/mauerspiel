@@ -50,7 +50,9 @@ const S = {
   gong() { if (!A()) return; const t = ac.currentTime; [110, 220, 331, 442].forEach((f, i) => tone(f, t, 3.5 - i * 0.6, "sine", 0.22 / (i + 1))); },
   // Hahn: „Ki-ke-ri-kiii“
   hahn() {
-    if (!A()) return; const t = ac.currentTime + 0.05;
+    if (!A()) return;
+    if (FILES.hahn) { const a = FILES.hahn; try { a.muted = false; a.volume = Math.max(0.2, Math.min(1, master ? master.gain.value : 0.9)); a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} return; }
+    const t = ac.currentTime + 0.05;
     const bp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain();
     bp.type = "bandpass"; bp.frequency.value = 1400; bp.Q.value = 0.8; lp.type = "lowpass"; lp.frequency.value = 3500;
     bp.connect(lp); lp.connect(g); g.connect(master); g.gain.value = 0.5;
@@ -79,11 +81,11 @@ let bg = null; // {kind, stop()}
 /* Aufnahmen statt erzeugter Klänge: klang/schofar.mp3 */
 const FILES = {};
 // iPad lädt Audio erst nach einem Tipp. Darum beim Start einmal stumm anspielen (unlockFiles).
-["schofar"].forEach(k => { const a = new Audio(); a.preload = "auto"; a.oncanplaythrough = () => { FILES[k] = a; }; a.onerror = () => { a.bad = true; delete FILES[k]; }; a.src = "klang/" + k + ".mp3"; FILES["_" + k] = a; try { a.load(); } catch (e) {} });
+["schofar", "hahn"].forEach(k => { const a = new Audio(); a.preload = "auto"; a.oncanplaythrough = () => { FILES[k] = a; }; a.onerror = () => { a.bad = true; delete FILES[k]; }; a.src = "klang/" + k + ".mp3"; FILES["_" + k] = a; try { a.load(); } catch (e) {} });
 let unlocked = false;
 function unlockFiles() {
   if (unlocked) return; unlocked = true;
-  ["schofar"].forEach(k => { const a = FILES["_" + k]; if (!a || a.bad) return; try { a.muted = true; const p = a.play(); const back = () => { a.pause(); a.currentTime = 0; a.muted = false; FILES[k] = a; }; p && p.then ? p.then(back).catch(() => {}) : back(); } catch (e) {} });
+  ["schofar", "hahn"].forEach(k => { const a = FILES["_" + k]; if (!a || a.bad) return; try { a.muted = true; const p = a.play(); const back = () => { a.pause(); a.currentTime = 0; a.muted = false; FILES[k] = a; }; p && p.then ? p.then(back).catch(() => {}) : back(); } catch (e) {} });
 }
 function fileLoop(url, vol) {
   return new Promise(res => {

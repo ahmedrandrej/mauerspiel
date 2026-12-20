@@ -1,6 +1,9 @@
 /* Russische Übersetzung für das Handy (Anzeige: Deutsch + Russisch). */
 window.RU = {
   t: {
+    "Ihr seid die letzten Spione! Heute dürft ihr Steine zerstören UND eine Familie sabotieren.": "Вы последние шпионы! Сегодня вы можете разрушить камни И саботировать семью.",
+    "Steine pro Nacht:": "Камней за ночь:",
+    "Steht leise auf, geht nach vorne und tippt eure Steine direkt an der Leinwand an. Dann leise zurück auf euren Platz.": "Тихо встаньте, подойдите вперёд и нажмите свои камни прямо на экране. Потом тихо вернитесь на место.",
     "Diese Familie sabotieren – bestätigen": "Саботировать эту семью – подтвердить",
     "Erledigt! Eure Aktion ist gespeichert.": "Готово! Ваше действие сохранено.",
     "Musikalische Pause!": "Музыкальная пауза!",

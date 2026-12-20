@@ -54,7 +54,7 @@ function render() {
     return;
   }
   const r = S.roles[who];
-  let h = `<div class="card"><h2>${esc(fname(S.fam[who]))}</h2><p>Wählt <b>eins</b>: ${C.steineProSpion} Steine zerstören <b>oder</b> eine Familie sabotieren.</p>${t}
+  let h = `<div class="card"><h2>${esc(fname(S.fam[who]))}</h2><p>Wählt <b>eins</b>: ${M.spyInfo(p).pro} Steine zerstören <b>oder</b> eine Familie sabotieren.</p>${t}
     <div class="row"><button id="mS" class="${mode === "steine" ? "" : "sec"}">Steine zerstören</button><button id="mF" class="${mode === "sab" ? "" : "sec"}">Familie sabotieren</button><button class="sec" id="cancel">Abbrechen</button></div></div>`;
   if (mode === "steine") h += `<div class="card"><div class="picker" id="pk"></div><button class="wide red" id="sendS" style="margin-top:12px">Diese Steine zerstören</button></div>`;
   if (mode === "sab" && p.sabmode === "koerper") h += `<div class="card"><p>Geht leise zu der Familie und tippt beide sanft auf die Schulter.</p><button class="wide red" id="sendK">Ja, wir sabotieren durch Antippen</button></div>`;
@@ -64,7 +64,7 @@ function render() {
     h += `<div class="card"><div class="list">${ids.map(id => `<button data-f="${id}">${esc(fname(S.fam[id]))}</button>`).join("")}</div></div>`;
   }
   app.innerHTML = h;
-  if ($("pk")) stonePicker($("pk"), p.stones || [], C.steineProSpion, sel, s => { sel = s; });
+  if ($("pk")) stonePicker($("pk"), p.stones || [], M.spyInfo(p).pro, sel, s => { sel = s; });
 }
 function done(t) { msg = t; msgT = Date.now() + 3500; reset(); render(); setTimeout(render, 3600); }
 app.addEventListener("click", async e => {
@@ -85,7 +85,7 @@ app.addEventListener("click", async e => {
   if (b.id === "mF") { mode = "sab"; render(); return; }
   if (b.id === "cancel") { reset(); render(); return; }
   if (b.id === "sendK") { await DB.set(P("act/" + p.round + "/" + who), { t: "sab", koerper: true }); done("Jetzt leise antippen!"); return; }
-  if (b.id === "sendS" && sel.length) { await DB.set(P("act/" + p.round + "/" + who), { t: "steine", s: sel.slice(0, C.steineProSpion) }); done("Erledigt!"); return; }
+  if (b.id === "sendS" && sel.length) { await DB.set(P("act/" + p.round + "/" + who), { t: "steine", s: sel.slice(0, M.spyInfo(S.pub).pro) }); done("Erledigt!"); return; }
   if (b.dataset.f) { await DB.set(P("act/" + p.round + "/" + who), { t: "sab", z: b.dataset.f }); done("Erledigt!"); return; }
 });
 async function start(pw) {

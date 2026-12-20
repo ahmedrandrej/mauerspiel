@@ -117,7 +117,7 @@ const SPUR = {
 };
 const spur = b => SPUR[b] || ("Spuren von einem " + b);
 const ROLLEN = {
-  spion: { name: "Spione", farbe: "#d8342c", text: "Ihr seid Spione von Sanballat. Niemand darf es wissen. In jeder Nacht wählt ihr: entweder " + C.steineProSpion + " Steine der Mauer zerstören oder eine Familie sabotieren. Am Tag tut ihr so, als wärt ihr Bauleute. Euer Ausweis ist echt, ihr dürft ihn zeigen. Ihr gewinnt, wenn die Mauer fällt." },
+  spion: { name: "Spione", farbe: "#d8342c", text: "Ihr seid Spione von Sanballat. Niemand darf es wissen. In jeder Nacht wählt ihr: entweder Steine der Mauer zerstören oder eine Familie sabotieren. Am Tag tut ihr so, als wärt ihr Bauleute. Euer Ausweis ist echt, ihr dürft ihn zeigen. Ihr gewinnt, wenn die Mauer fällt." },
   prophet: { name: "Prophet", farbe: "#8a6ad8", text: "Gott zeigt euch die Wahrheit. In jeder Nacht wählt ihr eine Familie auf dem Handy. Ihr seht sofort: ehrlich oder Spion. Am Tag dürft ihr das erzählen. Aber Vorsicht: Die Spione wollen euch sabotieren." },
   waechter: { name: "Wächter", farbe: "#3a8ad8", text: "Ihr stellt Wachen auf, wie in Nehemia 4. In jeder Nacht wacht ihr nach den Spionen auf und wählt eine Familie. Wollten die Spione genau diese Familie sabotieren, habt ihr sie geheilt. Ihr dürft nicht zwei Nächte hintereinander dieselbe Familie wählen." },
   bau: { name: "Bauleute", farbe: "#c9952f", text: "Ihr seid treue Bauleute von Jerusalem. Nachts schlaft ihr (Augen zu). Am Tag redet ihr mit anderen, zeigt euren Ausweis, sucht die Spione und helft bei der Challenge. Ihr gewinnt, wenn die Mauer steht." }
@@ -169,14 +169,21 @@ async function ownerLogin(pw) {
 // Vorschlag: wie viele Sonderrollen bei N Teilnehmern (Paare oder Einzelne)
 function autoRollen(N) {
   return {
-    spion: N <= 7 ? 1 : N <= 15 ? 2 : N <= 26 ? 3 : N <= 38 ? 4 : N <= 50 ? 5 : 6,
+    spion: N <= 6 ? 1 : N <= 11 ? 2 : N <= 17 ? 3 : N <= 26 ? 4 : N <= 36 ? 5 : N <= 48 ? 6 : 7,
     prophet: N <= 40 ? 1 : 2,
     waechter: N <= 25 ? 1 : 2
   };
 }
-function rollenFor(pub, N) { return autoRollen(N); }
-// Mauer fällt nach etwa 4 Nächten, egal wie viele Spione
-const zerstoerbar = ns => Math.max(24, Math.min(72, ns * C.steineProSpion * 4));
+// Admin kann die Anzahl vor dem Start ändern (pub.rz), sonst automatisch
+function rollenFor(pub, N) { const a = autoRollen(N), o = (pub && pub.rz) || {}; for (const k in o) if (o[k] != null) a[k] = Math.max(k === "spion" ? 1 : 0, Math.min(N, o[k])); return a; }
+// Mauer fällt bei 60 zerstörten Steinen. Pro Nacht dürfen alle Spione zusammen 15 Steine zerstören (also etwa 4 Nächte).
+// Werden Spione gefasst, bekommen die übrigen mehr Steine. Der letzte Spion darf Steine zerstören UND sabotieren.
+const ZERST = 60, PRO_NACHT = 15;
+const zerstoerbar = () => Math.min(C.steine - 10, ZERST);
+const steinePro = frei => Math.max(1, Math.min(15, Math.ceil(PRO_NACHT / Math.max(1, frei))));
+const freieSpione = (roles, fam) => Object.keys(roles || {}).filter(id => roles[id].role === "spion" && fam && fam[id] && fam[id].st !== "haft");
+// aus pub (für Handy und Leinwand): pub.spy = { frei, pro }
+const spyInfo = pub => (pub && pub.spy) || { frei: C.spione, pro: steinePro(C.spione) };
 function finalize(roles, fam) {
   // Mit-Spione, Augenzeugen-Hinweise und Hinweise des Tages aus den Rollen berechnen
   const ids = Object.keys(roles);
@@ -220,6 +227,7 @@ async function deal() {
   upd["priv/hints"] = f.hints;
   upd["pub/rolesOut"] = true;
   upd["pub/faellt"] = C.steine - zerstoerbar(ns);
+  { const fr = Object.keys(f.roles).filter(id => f.roles[id].role === "spion").length; upd["pub/spy"] = { frei: fr, pro: steinePro(fr) }; }
   await DB.update(P(), upd);
   await go("rollen");
 }
@@ -253,6 +261,7 @@ async function go(phase, expectSeq) {
   if (phase === "schlaf" && pub0.phase === "ergebnis") round++;
   let sabUpd = null;
   if (phase === "morgen") { const rn = await resolveNight(round, pub0); sabUpd = rn.sabUpd; delete rn.sabUpd; Object.assign(pre, rn); }
+  if (phase === "schlaf" || phase === "spione") { const [rr, ff] = await Promise.all([DB.get(P("roles")), DB.get(P("fam"))]); const fr = freieSpione(rr, ff).length; pre.spy = { frei: fr, pro: steinePro(fr) }; }
   if (phase === "hinweis") { const h = await DB.get(P("priv/hints")); pre.hint = (h && h[Math.min(round, 4)]) || "Heute gibt es keinen Hinweis."; }
   const def = PH[phase];
   const res = await DB.tx(P("pub"), p => {
@@ -281,16 +290,17 @@ async function resolveNight(r, pub) {
   const fallen = [], sab = [];
   const guards = [];
   for (const id in R) if (R[id].role === "waechter" && ok(id) && !blocked(id) && A[id] && A[id].t === "wache") guards.push(A[id].z);
+  const frei = freieSpione(R, F), pro = steinePro(frei.length), allein = frei.length === 1;
   for (const id in R) {
     if (R[id].role !== "spion" || !ok(id) || !A[id]) continue;
-    const a = A[id];
-    if (a.t === "steine") (a.s || []).slice(0, C.steineProSpion).forEach(i => { if (stones[i]) { stones[i] = 0; fallen.push(i); } });
-    if (a.t === "sab" && ok(a.z) && !sab.includes(a.z)) sab.push(a.z);
+    const a = A[id], beides = allein && a.t === "beides";
+    if ((a.t === "steine" || beides) && a.s) (a.s || []).slice(0, pro).forEach(i => { if (stones[i]) { stones[i] = 0; fallen.push(i); } });
+    if ((a.t === "sab" || beides) && a.z && ok(a.z) && !sab.includes(a.z)) sab.push(a.z);
   }
   // Variante „vorne“: Spione tippen ohne Code direkt an der Leinwand (act/<r>/_vorne/<stein>)
   if (A._vorne) {
     const spione = Object.keys(R).filter(id => R[id].role === "spion" && ok(id));
-    const max = Math.max(0, spione.length - spione.filter(id => A[id] && A[id].t === "sab").length) * C.steineProSpion;
+    const max = allein ? pro : Math.max(0, spione.length - spione.filter(id => A[id] && A[id].t === "sab").length) * pro;
     Object.keys(A._vorne).map(Number).slice(0, max).forEach(i => { if (stones[i]) { stones[i] = 0; fallen.push(i); } });
   }
   const saved = sab.some(z => guards.includes(z));
@@ -416,7 +426,7 @@ function autopilot(state) {
     if (["morgen", "hinweis"].includes(pub.phase) && state.fam) {
       const F = state.fam, R = roles;
       const ok = id => F[id] && F[id].st !== "haft";
-      const allowed = Object.keys(A).filter(id => R[id] && R[id].role === "spion" && ok(id) && A[id].t === "sab" && A[id].koerper).length;
+      const allowed = Object.keys(A).filter(id => R[id] && R[id].role === "spion" && ok(id) && (A[id].t === "sab" || A[id].t === "beides") && A[id].koerper).length;
       const done = Object.keys(A).filter(id => A[id].tippDone).length;
       state.tippSeen = state.tippSeen || {};
       for (const id in A) if (A[id].tipp && !A[id].tippDone && !state.tippSeen[pub.round + id]) {
@@ -482,5 +492,5 @@ function stonePicker(el, stones, max, picked, onChange) {
 }
 
 window.M = { C, GAME, P, DB, BERUFE, ROLLEN, SABO_TEXT, PH, TORE, $, esc, shuffle, rid, up, fname, left, mmss, fresh,
-  ownerLogin, deal, frageFor, darfBauen, autoRollen, rollenFor, zerstoerbar, faellt, changeRole, go, next, arrest, resetGame, addTime, stopTime, addBots, removeBots, autopilot, stonePicker, liedStart, liedGo, liedPlay, liedEnd, liedAuto, liedTick, liedTaktReset: () => { liedTakt = null; } };
+  ownerLogin, deal, frageFor, darfBauen, autoRollen, rollenFor, zerstoerbar, faellt, steinePro, spyInfo, freieSpione, changeRole, go, next, arrest, resetGame, addTime, stopTime, addBots, removeBots, autopilot, stonePicker, liedStart, liedGo, liedPlay, liedEnd, liedAuto, liedTick, liedTaktReset: () => { liedTakt = null; } };
 })();
