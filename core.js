@@ -105,34 +105,43 @@ const BERUFE = [
   ["Hirte", "Ihr bringt die Schafe zum Schaftor. (Neh 3,1)"],
   ["Fischer", "Ihr verkauft Fische am Fischtor. (Neh 3,3)"]
 ];
-// Rätsel-Spuren für die Hinweise des Tages: nennen den Beruf nicht, man muss etwas überlegen
+// Rätsel-Spuren der Spione für die Hinweise des Tages: nennen den Beruf nie.
+// Je Beruf zwei Rätsel: [schwerer mit Bibelbezug, etwas leichter]. Tag 1 und 2 schwer, ab Tag 3 leichter.
 const SPUR = {
-  Priester: "Ein Stück von einem weißen Leinengewand, daran ein kleines goldenes Glöckchen.",
-  Levit: "Jemand sagte leise: „Ich habe kein eigenes Land. Der HERR ist mein Erbteil.“",
-  Goldschmied: "Etwas, das im Feuer geläutert wird und danach glänzt, lag als feiner Staub am Boden.",
-  Salbenmischer: "Es roch nach Myrrhe und Narde, wie bei einer Salbung.",
-  Tempeldiener: "Jemand hatte Holz und Wasser für das Haus Gottes geschleppt.",
-  Torhüter: "Ein Schlüsselbund klirrte in der Nacht. Jemand weiß genau, wann sich was öffnet.",
-  Kaufmann: "Jemand hat in der Nacht etwas abgewogen und leise Münzen gezählt.",
-  Sänger: "Man hörte jemanden summen: „Lobet den HERRN!“ Eine Saite war gerissen.",
-  Steinhauer: "Kleine, scharfe Splitter lagen am Tor, und ein Meißel fehlte.",
-  Steinträger: "Jemand hatte rote Druckstellen auf den Schultern, wie von schwerer Last.",
-  Maurer: "Frischer, feuchter Mörtel klebte an einer Stelle, wo niemand bauen sollte.",
-  Zimmermann: "Es roch nach frischem Zedernholz, und Späne lagen auf dem Boden.",
-  Silberschmied: "Etwas glänzte im Mondlicht, aber nicht golden, eher wie der Mond selbst.",
-  Kalkbrenner: "Weißer Staub lag am Tor, der in den Augen brennt.",
-  Ziegelmacher: "Fußspuren aus Lehm und Stroh, so wie einst bei den Israeliten in Ägypten.",
-  Holzfäller: "Klebriges Harz und ein Stück Rinde, wie aus dem Wald des Königs.",
-  Schmied: "Jemand roch nach Feuer und Eisen, und die Hände waren schwarz vom Ruß.",
-  Koch: "Ein Rest rote Suppe stand am Tor. Für so etwas hat einmal jemand sein Erstgeburtsrecht verkauft.",
-  Bäcker: "Weißer Staub, aber nicht vom Kalk. Diesen Staub kann man sogar essen.",
-  Wasserträger: "Nasse Fußspuren führten vom Quelltor her.",
-  Schreiber: "Schwarze Flecken an den Fingern und eine angefangene Liste mit Namen.",
-  Seiler: "Ein langes, gedrehtes Stück lag am Tor, stark genug, um Steine hochzuziehen.",
-  Hirte: "Ein Stab mit krummem Ende lehnte an der Mauer, und irgendwo blökte es leise.",
-  Fischer: "Es roch nach Salz und Netzen, und kleine Schuppen glitzerten im Sand."
+  Priester: ["Am Tor lag ein Faden von einem Gewand, das nur einer tragen durfte, der ins Heiligtum ging.", "Jemand hatte Blut an den Fingern, aber niemand war verletzt. Es war das Blut eines Opfers."],
+  Levit: ["Jemand stammt vom dritten Sohn Jakobs ab. Seine Vorfahren trugen einst die Bundeslade.", "Jemand sagte leise: „Ich habe kein eigenes Land. Der HERR ist mein Erbteil.“"],
+  Goldschmied: ["Aus diesem Stoff machte Aaron einst ein Kalb. Ein paar Krümel davon lagen am Tor.", "Es wird im Feuer geläutert und glänzt danach. Davon lag feiner Staub am Boden."],
+  Salbenmischer: ["Es duftete wie im Hohenlied: Myrrhe, Aloe und alle feinen Gewürze.", "Damit wurden Könige gesalbt. Ein paar Tropfen davon klebten an der Mauer."],
+  Tempeldiener: ["Jemand hat Holz gehackt und Wasser geschöpft für das Haus Gottes, so wie einst die Männer aus Gibeon.", "Jemand wohnt am Ofel, ganz nah am Haus Gottes."],
+  Torhüter: ["Jemand murmelte: „Ich will lieber an der Schwelle stehen im Haus meines Gottes.“", "Ein Schlüsselbund klirrte. Wer ihn trägt, entscheidet, wer hinein darf."],
+  Kaufmann: ["Jemand wollte am Sabbat vor dem Tor verkaufen, doch Nehemia ließ die Tore schließen.", "Jemand trug eine Waage bei sich. Falsche Gewichte sind Gott ein Gräuel."],
+  Sänger: ["Jemand hat seine Harfe nicht an die Weiden gehängt, sondern weitergespielt.", "Man hörte leise: „Danket dem HERRN, denn er ist freundlich.“ Es klang sehr schön."],
+  Steinhauer: ["Beim Tempel Salomos tat man diese Arbeit schon im Steinbruch, damit man keinen Hammer hörte. Splitter davon lagen am Tor.", "Jemand macht aus einem rohen Felsen einen glatten Block. Ein Meißel fehlte."],
+  Steinträger: ["Jemand stöhnte wie in Nehemia 4: „Die Kraft reicht nicht mehr, und der Schutt ist zu viel.“", "Jemand hatte Druckstellen auf den Schultern, wie von schwerer Last."],
+  Maurer: ["Jemand baut nicht auf Sand, sondern auf Fels, und legt Stein auf Stein.", "Frischer, feuchter Mörtel klebte an einer Stelle, wo niemand bauen sollte."],
+  Zimmermann: ["Es roch nach Zedern vom Libanon, wie beim Tempelbau.", "Jemand hat Balken eingesetzt und Torflügel angebracht. Späne lagen auf dem Boden."],
+  Silberschmied: ["In Ephesus machte einer kleine Tempel aus diesem Metall und rief die Stadt zum Aufruhr.", "Gott prüft die Herzen wie ein Tiegel dieses Metall. Es glänzt wie der Mond."],
+  Kalkbrenner: ["Mit diesem Stoff wurden einst große Steine bestrichen, damit man das Gesetz darauf schreiben konnte.", "Weißer Staub lag am Tor, der in den Augen brennt."],
+  Ziegelmacher: ["Beim Turm in Babel nahm man diesen statt Stein. Etwas davon lag am Tor.", "Fußspuren aus Lehm und Stroh, so wie einst in Ägypten unter dem Pharao."],
+  Holzfäller: ["Jemandem fiel einst die Axt ins Wasser, und Elisa ließ das Eisen schwimmen.", "Klebriges Harz an den Händen, wie aus dem Wald des Königs."],
+  Schmied: ["Jemand will einmal Schwerter zu Pflugscharen machen.", "Jemand roch nach Feuer und Eisen, und die Hände waren schwarz vom Ruß."],
+  Koch: ["Jemand rief: „Der Tod ist im Topf!“, und Elisa warf Mehl hinein.", "Ein Rest rote Linsensuppe stand am Tor. Für so etwas hat einmal jemand sein Erstgeburtsrecht verkauft."],
+  Bäcker: ["Im Gefängnis in Ägypten träumte einer von drei Körben auf dem Kopf.", "Weißer Staub, aber nicht vom Kalk. Diesen Staub kann man sogar essen."],
+  Wasserträger: ["Ein Krug stand am Tor, wie der von Rebekka, als sie sogar die Kamele tränkte.", "Nasse Fußspuren führten vom Quelltor her."],
+  Schreiber: ["Jemand las das Gesetz vor dem Wassertor vor, vom Morgen bis zum Mittag.", "Schwarze Flecken an den Fingern und eine angefangene Liste mit Namen."],
+  Seiler: ["Damit ließ man Jeremia in die Zisterne hinab. Ein Stück davon lag am Tor.", "Eine dreifache Schnur reißt nicht leicht. Ein Stück davon lag am Tor."],
+  Hirte: ["Auch David tat diese Arbeit, bevor er König wurde.", "Ein Stab mit krummem Ende lehnte an der Mauer, und irgendwo blökte es leise."],
+  Fischer: ["Etwas wurde an dem Tor gefunden, das nach dieser Ware benannt ist.", "Es roch nach Salz und Netzen, und kleine Schuppen glitzerten im Sand."]
 };
-const spur = b => SPUR[b] || ("Spuren von einem " + b + ".");
+const spur = (b, leicht) => (SPUR[b] && SPUR[b][leicht ? 1 : 0]) || ("Spuren von einem " + b + ".");
+// Hinweis des Tages: jeden Tag die Spur eines anderen Spions, der noch frei ist
+async function hinweisFor(round) {
+  const [roles, fam] = await Promise.all([DB.get(P("roles")), DB.get(P("fam"))]);
+  const frei = freieSpione(roles, fam).sort((a, b) => ((fam[a] && fam[a].n) || 99) - ((fam[b] && fam[b].n) || 99));
+  if (!frei.length) return "Heute gibt es keinen Hinweis.";
+  const id = frei[(round - 1) % frei.length];
+  return `Rätsel des Tages: Am Tor fand man eine Spur der Spione. ${spur(roles[id].beruf, round > 2)} Welcher Beruf passt dazu?`;
+}
 const ROLLEN = {
   spion: { name: "Spione", farbe: "#d8342c", text: "Ihr seid Spione von Sanballat. Niemand darf es wissen. In jeder Nacht wählt ihr: entweder Steine der Mauer zerstören oder eine Familie sabotieren. Am Tag tut ihr so, als wärt ihr Bauleute. Euer Ausweis ist echt, ihr dürft ihn zeigen. Ihr gewinnt, wenn die Mauer fällt." },
   prophet: { name: "Prophet", farbe: "#8a6ad8", text: "Gott zeigt euch die Wahrheit. In jeder Nacht wählt ihr eine Familie auf dem Handy. Ihr seht sofort: ehrlich oder Spion. Am Tag dürft ihr das erzählen. Aber Vorsicht: Die Spione wollen euch sabotieren." },
@@ -279,7 +288,7 @@ async function go(phase, expectSeq) {
   let sabUpd = null;
   if (phase === "morgen") { const rn = await resolveNight(round, pub0); sabUpd = rn.sabUpd; delete rn.sabUpd; Object.assign(pre, rn); }
   if (phase === "schlaf" || phase === "spione") { const [rr, ff] = await Promise.all([DB.get(P("roles")), DB.get(P("fam"))]); const fr = freieSpione(rr, ff).length; pre.spy = { frei: fr, pro: steinePro(fr) }; }
-  if (phase === "hinweis") { const h = await DB.get(P("priv/hints")); pre.hint = (h && h[Math.min(round, 4)]) || "Heute gibt es keinen Hinweis."; }
+  if (phase === "hinweis") pre.hint = await hinweisFor(round);
   const def = PH[phase];
   const res = await DB.tx(P("pub"), p => {
     if (!p || p.seq !== pub0.seq) return undefined;
