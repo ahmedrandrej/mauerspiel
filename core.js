@@ -105,17 +105,34 @@ const BERUFE = [
   ["Hirte", "Ihr bringt die Schafe zum Schaftor. (Neh 3,1)"],
   ["Fischer", "Ihr verkauft Fische am Fischtor. (Neh 3,3)"]
 ];
-// Spuren für die Hinweise des Tages: verraten den Beruf nicht direkt, man muss nachdenken
+// Rätsel-Spuren für die Hinweise des Tages: nennen den Beruf nicht, man muss etwas überlegen
 const SPUR = {
-  Priester: "Fäden von weißem Leinen", Levit: "Weihrauch", Goldschmied: "Goldstaub", Salbenmischer: "duftendes Salböl",
-  Tempeldiener: "Asche vom Altarfeuer", Torhüter: "ein großer Schlüssel", Kaufmann: "eine kleine Waage mit Gewichten",
-  Sänger: "eine gerissene Harfensaite", Steinhauer: "feine Steinsplitter", Steinträger: "tiefe Fußspuren wie von schwerer Last",
-  Maurer: "frischer Mörtel", Zimmermann: "Sägespäne", Silberschmied: "glänzende Silberspäne", Kalkbrenner: "weißer Kalkstaub",
-  Ziegelmacher: "roter Lehm", Holzfäller: "Rinde und Harz", Schmied: "Ruß und Eisenspäne", Koch: "Reste von Linsensuppe",
-  Bäcker: "Mehlstaub", Wasserträger: "nasse Fußspuren und ein Wasserkrug", Schreiber: "Tintenflecke", Seiler: "Hanffasern",
-  Hirte: "Schafwolle", Fischer: "Fischschuppen"
+  Priester: "Ein Stück von einem weißen Leinengewand, daran ein kleines goldenes Glöckchen.",
+  Levit: "Jemand sagte leise: „Ich habe kein eigenes Land. Der HERR ist mein Erbteil.“",
+  Goldschmied: "Etwas, das im Feuer geläutert wird und danach glänzt, lag als feiner Staub am Boden.",
+  Salbenmischer: "Es roch nach Myrrhe und Narde, wie bei einer Salbung.",
+  Tempeldiener: "Jemand hatte Holz und Wasser für das Haus Gottes geschleppt.",
+  Torhüter: "Ein Schlüsselbund klirrte in der Nacht. Jemand weiß genau, wann sich was öffnet.",
+  Kaufmann: "Jemand hat in der Nacht etwas abgewogen und leise Münzen gezählt.",
+  Sänger: "Man hörte jemanden summen: „Lobet den HERRN!“ Eine Saite war gerissen.",
+  Steinhauer: "Kleine, scharfe Splitter lagen am Tor, und ein Meißel fehlte.",
+  Steinträger: "Jemand hatte rote Druckstellen auf den Schultern, wie von schwerer Last.",
+  Maurer: "Frischer, feuchter Mörtel klebte an einer Stelle, wo niemand bauen sollte.",
+  Zimmermann: "Es roch nach frischem Zedernholz, und Späne lagen auf dem Boden.",
+  Silberschmied: "Etwas glänzte im Mondlicht, aber nicht golden, eher wie der Mond selbst.",
+  Kalkbrenner: "Weißer Staub lag am Tor, der in den Augen brennt.",
+  Ziegelmacher: "Fußspuren aus Lehm und Stroh, so wie einst bei den Israeliten in Ägypten.",
+  Holzfäller: "Klebriges Harz und ein Stück Rinde, wie aus dem Wald des Königs.",
+  Schmied: "Jemand roch nach Feuer und Eisen, und die Hände waren schwarz vom Ruß.",
+  Koch: "Ein Rest rote Suppe stand am Tor. Für so etwas hat einmal jemand sein Erstgeburtsrecht verkauft.",
+  Bäcker: "Weißer Staub, aber nicht vom Kalk. Diesen Staub kann man sogar essen.",
+  Wasserträger: "Nasse Fußspuren führten vom Quelltor her.",
+  Schreiber: "Schwarze Flecken an den Fingern und eine angefangene Liste mit Namen.",
+  Seiler: "Ein langes, gedrehtes Stück lag am Tor, stark genug, um Steine hochzuziehen.",
+  Hirte: "Ein Stab mit krummem Ende lehnte an der Mauer, und irgendwo blökte es leise.",
+  Fischer: "Es roch nach Salz und Netzen, und kleine Schuppen glitzerten im Sand."
 };
-const spur = b => SPUR[b] || ("Spuren von einem " + b);
+const spur = b => SPUR[b] || ("Spuren von einem " + b + ".");
 const ROLLEN = {
   spion: { name: "Spione", farbe: "#d8342c", text: "Ihr seid Spione von Sanballat. Niemand darf es wissen. In jeder Nacht wählt ihr: entweder Steine der Mauer zerstören oder eine Familie sabotieren. Am Tag tut ihr so, als wärt ihr Bauleute. Euer Ausweis ist echt, ihr dürft ihn zeigen. Ihr gewinnt, wenn die Mauer fällt." },
   prophet: { name: "Prophet", farbe: "#8a6ad8", text: "Gott zeigt euch die Wahrheit. In jeder Nacht wählt ihr eine Familie auf dem Handy. Ihr seht sofort: ehrlich oder Spion. Am Tag dürft ihr das erzählen. Aber Vorsicht: Die Spione wollen euch sabotieren." },
@@ -198,10 +215,10 @@ function finalize(roles, fam) {
   const used = [...new Set(ids.map(i => roles[i].beruf))];
   const free = shuffle(used.filter(b => !spyB.includes(b)));
   const hints = [];
-  hints[1] = free.length >= 2 ? `Ein Bote war in der Nacht nah an den Spionen. Diese Spuren hatten sie NICHT an sich: ${spur(free[0])} und ${spur(free[1])}.` : "Die Spione sind unter euch. Hört gut zu!";
-  hints[2] = spyB[0] ? `Am Tor wurde in der Nacht etwas gefunden: ${spur(spyB[0])}. Wer arbeitet damit?` : "Heute gibt es keinen Hinweis.";
-  hints[3] = free.length >= 4 ? `Die Wächter sagen: ${spur(free[2])} und ${spur(free[3])} stammen von ehrlichen Bauleuten.` : (free[2] ? `Die Wächter sagen: ${spur(free[2])} stammt von ehrlichen Bauleuten.` : "Heute gibt es keinen Hinweis.");
-  hints[4] = spyB[1] ? `Wieder lag etwas am Tor: ${spur(spyB[1])}.` : (spyB[0] ? `Wieder lag etwas am Tor: ${spur(spyB[0])}.` : "Heute gibt es keinen Hinweis.");
+  hints[1] = free.length >= 2 ? `Ein Bote war in der Nacht nah an den Feinden. Er sagt: Diese beiden Spuren stammen von EHRLICHEN Bauleuten. 1. ${spur(free[0])} 2. ${spur(free[1])} Welche Berufe sind das?` : "Die Spione sind unter euch. Hört gut zu!";
+  hints[2] = spyB[0] ? `Rätsel des Tages: Am Tor fand man eine Spur der Spione. ${spur(spyB[0])} Welcher Beruf passt dazu?` : "Heute gibt es keinen Hinweis.";
+  hints[3] = free.length >= 3 ? `Die Wächter sagen: Diese Spur stammt von ehrlichen Bauleuten. ${spur(free[2])}` : "Heute gibt es keinen Hinweis.";
+  hints[4] = spyB[1] ? `Wieder eine Spur der Spione: ${spur(spyB[1])} Wer könnte das sein?` : (spyB[0] ? `Noch eine Spur der Spione: ${spur(spyB[0])}` : "Heute gibt es keinen Hinweis.");
   return { roles, hints };
 }
 async function deal() {
