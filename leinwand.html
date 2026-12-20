@@ -278,7 +278,7 @@ async function onPhase(p) {
   if (ph === "lobby") { clearCap(); return; }
   if (ph === "rollen") return seq(["01"]);
   if (ph === "schlaf") { localGone.clear(); K.ambience("nacht"); K.gong(); return seq([1200, "02"]); }
-  if (ph === "spione") { const ok = await seq([p.round === 1 ? "03" : "04", vorne ? "06" : "05"].concat(M.spyInfo(p).frei === 1 ? ["37"] : []).concat(p.sabmode === "koerper" ? ["36"] : [], [clearCap])); if (ok && vorne) tapStart(); return; }
+  if (ph === "spione") { const ok = await seq([p.round === 1 ? "03" : "04", vorne ? "06" : "05"].concat(M.spyInfo(p).frei === 1 ? ["37"] : []).concat(p.sabmode === "koerper" ? ["36"] : [], [clearCap])); return; }
   if (ph === "prophet") return seq(["07", 10000, "08", clearCap]);
   if (ph === "waechter") return seq(["09", 1200, () => K.wecker(), 3400, "10", clearCap]);
   if (ph === "morgen") return morning(p);
@@ -352,11 +352,12 @@ function onTipp(p, old) {
 
 /* ---------- Variante „vorne“: Spione tippen ohne Code direkt an der Leinwand ---------- */
 const localGone = new Set();
-let tap = null, tapOff = null, vActs = {}; // tap.n = angetippt in dieser Runde
+let tap = null, tapOff = null, vActs = {}, tapR = null; // tap.n = angetippt in dieser Runde
 const vorneActs = () => vActs;
 function vorneMax() {
   const A = vorneActs();
   const sp = Object.keys(S.roles || {}).filter(id => S.roles[id].role === "spion" && S.fam[id] && S.fam[id].st !== "haft");
+  if (!sp.length) { const si = M.spyInfo(S.pub); return si.frei * si.pro; } // Rollen nicht lesbar: Wert aus pub
   const pro = M.steinePro(sp.length);
   return sp.length === 1 ? pro : Math.max(0, sp.length - sp.filter(id => A[id] && A[id].t === "sab").length) * pro;
 }
@@ -365,7 +366,7 @@ function tapEnd() { if (typeof tapOff === "function") tapOff(); tapOff = null; t
 function tapDraw() {
   const el = $("tapUI"); if (!tap) { el.classList.remove("on"); return; }
   const sp = Object.keys(S.roles || {}).filter(id => S.roles[id].role === "spion" && S.fam[id] && S.fam[id].st !== "haft");
-  const k = M.steinePro(sp.length), max = vorneMax();
+  const k = sp.length ? M.steinePro(sp.length) : M.spyInfo(S.pub).pro, max = vorneMax();
   el.classList.add("on");
   document.body.classList.toggle("tapping", tap.n < max);
   if (tap.n >= max) { el.innerHTML = `<h2>Alle Spione waren dran.</h2><p>Geht leise zurück auf euren Platz.</p>`; return; }
@@ -397,6 +398,9 @@ function onPub(p) {
   else if (ready && p.phase !== "morgen" && !p.reveal) showOver(p.over);
   if (old && old.text !== p.text && p.text) { $("cap").textContent = p.text; }
   liedShow(p, old);
+  // Antippen an der Leinwand: immer an, solange Spione-Phase und Variante „vorne“ (auch nach Neuladen)
+  const tapSoll = ready && p.phase === "spione" && p.variant === "tablet" && !(p.lied && p.lied.on);
+  if (tapSoll && (!tap || tapR !== p.round)) { tapStart(); tapR = p.round; } else if (!tapSoll && tap) tapEnd();
   render(); prev = JSON.parse(JSON.stringify(p));
 }
 /* ---------- Tests vom Admin ---------- */
@@ -449,7 +453,7 @@ $("go").onclick = async () => {
   try { await boot($("pw").value || localStorage.getItem(PWKEY)); }
   catch (e) { $("perr").textContent = e.message || "Fehler"; return; }
   $("start").remove(); ready = true; preloadRec();
-  if (S.pub && S.pub.phase === "spione" && S.pub.variant === "tablet") tapStart();
+  if (S.pub && S.pub.phase === "spione" && S.pub.variant === "tablet") { tapStart(); tapR = S.pub.round; }
   if (S.pub && S.pub.phase !== "lobby") $("cap").textContent = "";
 };
 if (localStorage.getItem(PWKEY)) $("pw").placeholder = "Passwort gespeichert, einfach Start";
