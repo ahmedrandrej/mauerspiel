@@ -39,6 +39,7 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:500;padding:0}
 .pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}.pick button{margin:0;padding:6px;background:var(--soft);min-height:56px}.pick button[aria-pressed=true]{outline:4px solid var(--mint);outline-offset:-4px}.pick svg{display:block;width:100%;max-width:78px;margin:auto}
 .pick.col{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.pick.col button{min-height:44px;padding:4px;background:none}.pick.col i{display:block;width:100%;max-width:30px;aspect-ratio:1;border-radius:50%;margin:auto;border:2px solid var(--ink)}
 h2.story{font:500 19px/1.45 Rubik,system-ui,sans-serif}
+.mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mode button{margin:0;padding:12px 10px;text-align:left}.mode small{display:block;font-size:14px;font-weight:400;margin-top:4px}.mode button[aria-pressed=true]{outline:4px solid var(--mint);outline-offset:-4px}
 .cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.cats button{margin:0;padding:10px;font-size:15px;hyphens:auto;overflow-wrap:break-word}.pickc>svg{width:100px;display:block;margin:6px 0}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .cast{display:flex;margin:10px -4px 0}.cast svg{flex:1;height:auto}
@@ -64,11 +65,11 @@ button.opt[aria-pressed=true]{background:var(--btn);color:var(--bt)}
 // ---------- Texte ----------
 const PAGE_URL=window.MAUER_CONFIG?location.origin+location.pathname:"https://claude.ai/artifact/Hh5bn9berTVUoHtw9TvfXH";
 const T={de:{title:"Niemand ist perfekt",sub:"Erfinde eine Antwort. Täusche die anderen. Finde die Wahrheit.",name:"Dein Name",fig:"Deine Figur",colr:"Farbe",create:"Neuen Raum öffnen",join:"Beitreten",code:"Raumcode",solo:"Allein ausprobieren",how:"So geht’s",rules:"Alle lesen dieselbe kuriose Frage und erfinden eine glaubwürdige Antwort. Dann tippt jeder, welche echt ist. Richtig getippt: 2 Punkte. Für jeden, der auf deine Lüge hereinfällt: 1 Punkt, und deine Nase wächst.",
-needName:"Schreib zuerst deinen Namen.",needCode:"Der Raumcode hat 4 Buchstaben.",room:"Raum",copy:"Einladung kopieren",share:"Einladung schicken",scan:"Mit der Handykamera scannen und mitspielen.",copied:"Einladung kopiert.",nocopy:"Kopieren ging nicht. Sag den anderen den Code.",inv:"Spiel mit! Raumcode",waitStart:"Gleich geht es los. Der Gastgeber startet das Spiel.",rounds:"Runden",cat:"Kategorie",turn:"Reihum wählen",hostp:"Gastgeber wählt",rand:"Immer Zufall",only:"Nur eine Kategorie",youPick:"Du wählst die Kategorie!",picks:"wählt die nächste Kategorie …",sur:"Überraschung",pickHint:"Ohne Wahl entscheidet nach 20 Sekunden der Zufall.",chose:"Gewählt von",start:"Spiel starten",need2:"Es braucht mindestens 2 Spieler.",
+needName:"Schreib zuerst deinen Namen.",needCode:"Der Raumcode hat 4 Buchstaben.",room:"Raum",copy:"Einladung kopieren",share:"Einladung schicken",scan:"Mit der Handykamera scannen und mitspielen.",copied:"Einladung kopiert.",nocopy:"Kopieren ging nicht. Sag den anderen den Code.",inv:"Spiel mit! Raumcode",waitStart:"Gleich geht es los. Der Gastgeber startet das Spiel.",rounds:"Runden",cat:"Woher kommen die Fragen?",turn:"Kategorie wählen",turnH:"Vor jeder Runde wählt reihum ein anderer Spieler.",rand:"Automatisch",randH:"Das Spiel mischt alle Kategorien bunt durch.",youPick:"Du wählst die Kategorie!",picks:"wählt die nächste Kategorie …",sur:"Überraschung",pickHint:"Ohne Wahl entscheidet nach 20 Sekunden der Zufall.",chose:"Gewählt von",start:"Spiel starten",need2:"Es braucht mindestens 2 Spieler.",
 searching:"Raum wird gesucht …",notfound:"Diesen Raum finde ich noch nicht. Ist der Code richtig und das Spiel beim Gastgeber offen?",offline:"Gemeinsame Räume gehen hier nicht. Öffne das Spiel über den Einladungslink und melde dich bei Claude an. Allein ausprobieren geht trotzdem.",offWeb:"Keine Verbindung. Prüfe das Internet und lade die Seite neu.",connecting:"Verbindung wird aufgebaut …",
 round:"Runde",of:"von",your:"Deine erfundene Antwort",ask:"Wie endet die Geschichte?",phs:"So endet die Geschichte …",ph:"Klingt echt, ist aber gelogen …",any:"Schreib auf Deutsch oder Russisch. Fehler sind egal.",plain:"Schreibt am besten alle in derselben Sprache.",fix:"Sprache glätten",fixing:"Wird geglättet …",fixed:"Geglättet. Du kannst noch etwas ändern.",nofix:"Die Sprachhilfe ist gerade nicht erreichbar.",send:"Abgeben",empty:"Schreib erst eine Antwort.",sent:"Abgegeben!",edit:"Noch einmal ändern",wait:"Warten auf",polish:"Die Antworten werden gemischt und sprachlich geglättet …",which:"Welche Antwort ist echt?",own:"Deine eigene Antwort",voted:"Getippt. Du kannst deine Wahl noch ändern.",truth:"Die Wahrheit",lie:"Erfunden von",got:"Darauf getippt",nobody:"Niemand",next:"Nächste Runde",finish:"Zum Ergebnis",skip:"Nicht länger warten",hostNext:"Der Gastgeber startet die nächste Runde.",final:"Endstand",again:"Noch ein Spiel",won:"gewinnt!",tie:"Unentschieden!",late:"Die Runde läuft schon. Bei der nächsten bist du dabei.",quit:"Verlassen",sure:"Wirklich?",hostGone:"Der Gastgeber ist gerade nicht verbunden. Sein Handy muss das Spiel offen haben.",rawWarn:"Sprachhilfe nicht erreichbar. Antworten erscheinen wie geschrieben.",full:"Der Raum ist voll (8 Spieler).",soloHint:"Probespiel gegen drei Bots. Sie antworten mit echten Antworten auf andere Fragen.",few:"Noch zu wenige Antworten.",load:"Die Fragen konnten nicht geladen werden. Lade die Seite neu."},
 ru:{title:"Никто не идеален",sub:"Придумай ответ. Обмани остальных. Найди правду.",name:"Твоё имя",fig:"Твой персонаж",colr:"Цвет",create:"Открыть новую комнату",join:"Войти",code:"Код комнаты",solo:"Попробовать одному",how:"Как играть",rules:"Все читают один и тот же странный вопрос и придумывают правдоподобный ответ. Потом каждый угадывает, какой ответ настоящий. Угадал: 2 очка. За каждого, кто поверил твоей выдумке: 1 очко, и твой нос растёт.",
-needName:"Сначала напиши своё имя.",needCode:"Код комнаты состоит из 4 букв.",room:"Комната",copy:"Скопировать приглашение",share:"Отправить приглашение",scan:"Наведи камеру телефона на код и играй с нами.",copied:"Приглашение скопировано.",nocopy:"Не удалось скопировать. Просто назови код остальным.",inv:"Играй с нами! Код комнаты",waitStart:"Скоро начнём. Игру запускает ведущий.",rounds:"Раунды",cat:"Категория",turn:"Выбираем по очереди",hostp:"Выбирает ведущий",rand:"Всегда случайно",only:"Только одна категория",youPick:"Ты выбираешь категорию!",picks:"выбирает следующую категорию …",sur:"Сюрприз",pickHint:"Если не выбрать за 20 секунд, решит случай.",chose:"Выбор игрока",start:"Начать игру",need2:"Нужно минимум 2 игрока.",
+needName:"Сначала напиши своё имя.",needCode:"Код комнаты состоит из 4 букв.",room:"Комната",copy:"Скопировать приглашение",share:"Отправить приглашение",scan:"Наведи камеру телефона на код и играй с нами.",copied:"Приглашение скопировано.",nocopy:"Не удалось скопировать. Просто назови код остальным.",inv:"Играй с нами! Код комнаты",waitStart:"Скоро начнём. Игру запускает ведущий.",rounds:"Раунды",cat:"Откуда берутся вопросы?",turn:"Выбирать категорию",turnH:"Перед каждым раундом выбирает следующий игрок.",rand:"Автоматически",randH:"Игра сама перемешает все категории.",youPick:"Ты выбираешь категорию!",picks:"выбирает следующую категорию …",sur:"Сюрприз",pickHint:"Если не выбрать за 20 секунд, решит случай.",chose:"Выбор игрока",start:"Начать игру",need2:"Нужно минимум 2 игрока.",
 searching:"Ищем комнату …",notfound:"Комната пока не найдена. Проверь код и открыта ли игра у ведущего.",offline:"Общие комнаты здесь недоступны. Открой игру по ссылке из приглашения и войди в Claude. Попробовать одному можно и так.",offWeb:"Нет соединения. Проверь интернет и обнови страницу.",connecting:"Подключаемся …",
 round:"Раунд",of:"из",your:"Твой выдуманный ответ",ask:"Чем закончилась история?",phs:"История кончается так …",ph:"Звучит как правда, но это выдумка …",any:"Пиши по-русски или по-немецки. Ошибки не страшны.",plain:"Лучше всем писать на одном языке.",fix:"Исправить язык",fixing:"Исправляем …",fixed:"Исправлено. Можно ещё что-нибудь изменить.",nofix:"Языковая помощь сейчас недоступна.",send:"Отправить",empty:"Сначала напиши ответ.",sent:"Отправлено!",edit:"Изменить ответ",wait:"Ждём",polish:"Перемешиваем ответы и исправляем ошибки …",which:"Какой ответ настоящий?",own:"Твой собственный ответ",voted:"Выбор сделан. Его ещё можно изменить.",truth:"Правда",lie:"Придумано игроком",got:"Выбрали",nobody:"Никто",next:"Следующий раунд",finish:"К результатам",skip:"Больше не ждать",hostNext:"Следующий раунд начнёт ведущий.",final:"Итоги",again:"Сыграть ещё",won:"побеждает!",tie:"Ничья!",late:"Раунд уже идёт. Ты присоединишься в следующем.",quit:"Выйти",sure:"Точно?",hostGone:"Ведущий сейчас не на связи. Игра должна быть открыта на его телефоне.",rawWarn:"Языковая помощь недоступна. Ответы показаны как написаны.",full:"Комната заполнена (8 игроков).",soloHint:"Пробная игра против трёх ботов. Они отвечают настоящими ответами на другие вопросы.",few:"Пока слишком мало ответов.",load:"Не удалось загрузить вопросы. Обнови страницу."}};
 const CAT={"Begriffe":"Термины","Wörter der Welt":"Слова мира","Geschichte":"История","Berühmte Leute":"Знаменитости","Tiere":"Животные","Erfindungen und Wissenschaft":"Изобретения и наука","Kurioses":"Курьёзы","Mathe":"Математика","Geschichten zum Zuendeschreiben":"Допиши историю"};
@@ -166,15 +167,19 @@ function fit(){const size=()=>new TextEncoder().encode(JSON.stringify(S)).length
   while(size()>3700&&n++<300){let b=null;for(const o of S.tx||[])if(o)for(const k in o)if(!b||o[k].length>b[0][b[1]].length)b=[o,k];if(!b)break;b[0][b[1]]=b[0][b[1]].slice(0,-6).replace(/…$/,"")+"…"}}
 function newGame(){S.pl.forEach(p=>{p.s=0;p.f=0});S.n=0;H.last=null;pickRound()}
 const cats=()=>[...new Set(QS.map(q=>q.kategorie))];
-// Vor der Runde: S.cat = turn (reihum), host, rand oder c:Kategorie
+// S.cat = turn (reihum wählen), rand (automatisch) oder host (nur Probespiel)
 function pickRound(){
-  const m=S.cat;if(m!=="turn"&&m!=="host")return nextRound(m.startsWith("c:")?m.slice(2):"",null);
+  const m=S.cat;if(m!=="turn"&&m!=="host")return nextRound("",null);
   const on=online(),n=S.pl.length,at=S.pl.findIndex(p=>p.id===H.last);let who=me.id;
   if(m==="turn")for(let i=1;i<=n;i++){const p=S.pl[(at+i)%n];if(on.has(p.id)){who=p.id;break}}
   H.last=who;H.until=Date.now()+20000;
   Object.assign(S,{p:"pick",r:S.r+1,pk:who,q:null,done:[],tx:null,au:null,rv:null,gain:null});
   mine={r:S.r,a:null,v:null,c:null};save()}
 function nextRound(cat,by){
+  // ohne Wahl: eine Kategorie, die in diesem Raum bisher am seltensten dran war
+  const cc=H.cc||(H.cc={});
+  if(!cat){const cs=cats(),min=Math.min(...cs.map(c=>cc[c]||0)),low=cs.filter(c=>(cc[c]||0)===min),o=low.filter(c=>c!==H.lc);cat=(o.length?o:low)[rnd((o.length?o:low).length)]}
+  cc[cat]=(cc[cat]||0)+1;H.lc=cat;
   const pool=QS.filter(q=>!cat||q.kategorie===cat);let free=pool.filter(q=>!H.used.includes(q.id));
   if(!free.length){H.used=H.used.filter(i=>!pool.some(q=>q.id===i));free=pool}
   const q=free[rnd(free.length)];H.used.push(q.id);st.set("used",H.used);
@@ -234,7 +239,7 @@ function draw(){
   const gone=me&&!me.host&&S&&!peers.some(p=>p.g===me.code&&p.h);
   $("people").innerHTML=S&&S.p!=="end"&&S.p!=="lobby"?`<ul class="ppl">${S.pl.map((p,i)=>`<li>${face(p.v,p.f)}<span>${esc(p.n)} <b>${+p.s||0}</b></span>${(S.done||[]).includes(p.id)&&/write|vote/.test(S.p)?'<span class="ok">✓</span>':""}</li>`).join("")}</ul>`:"";
   bar(gone);
-  const s=JSON.stringify([lang,!!me,S&&[S.p,S.r,S.p==="lobby"?S.pl:0,S.tx],mine,editing,busy,QS.length,!me&&[!!room,roomBad],!S&&me&&Date.now()-searchFrom>9000,S&&S.in&&S.in.includes(me?.id)]);
+  const s=JSON.stringify([lang,!!me,S&&[S.p,S.r,S.p==="lobby"?[S.pl,S.cat,S.tot]:0,S.tx],mine,editing,busy,QS.length,!me&&[!!room,roomBad],!S&&me&&Date.now()-searchFrom>9000,S&&S.in&&S.in.includes(me?.id)]);
   if(s===sig)return;sig=s;$("main").innerHTML=view();bind()}
 function bar(gone){
   let h="";
@@ -253,10 +258,9 @@ function view(){
 ${room?"":`<p class="hint">${roomBad?t(FB?"offWeb":"offline"):t("connecting")}</p>`}</div>
 <div class="card"><h3>${t("how")}</h3><p>${t("rules")}</p></div>`}
   if(!S)return `<div class="card"><h2>${t("searching")}</h2>${Date.now()-searchFrom>9000?`<p>${t("notfound")}</p>`:""}</div>`;
-  if(S.p==="lobby"){const cs=cats();
-    return `<div class="card"><h3>${t("code")}</h3><div class="code">${esc(me.code)}</div>${qr()}<button class="alt" data-do="copy">${t(FB&&navigator.share?"share":"copy")}</button></div>
-<div class="card"><ul class="rank">${S.pl.map((p,i)=>`<li>${face(p.v)}<span>${esc(p.n)}</span></li>`).join("")}</ul></div>
-<div class="card">${me.host?`<div class="row" style="grid-template-columns:minmax(0,2fr) minmax(0,5fr)"><div><label for="rounds">${t("rounds")}</label><select id="rounds">${[5,10,15,20].map(n=>`<option ${n===S.tot?"selected":""}>${n}</option>`).join("")}</select></div><div><label for="cat">${t("cat")}</label><select id="cat">${[["turn","turn"],["host","hostp"],["rand","rand"]].map(([v,k])=>`<option value="${v}" ${v===S.cat?"selected":""}>${t(k)}</option>`).join("")}<optgroup label="${t("only")}">${cs.map(c=>`<option value="${esc("c:"+c)}" ${"c:"+c===S.cat?"selected":""}>${esc(catName(c))}</option>`).join("")}</optgroup></select></div></div><button data-do="start" ${S.pl.length<2?"disabled":""}>${t("start")}</button>${S.pl.length<2?`<p class="hint">${t("need2")}</p>`:""}`:`<p>${S.pl.some(p=>p.id===me.id)||S.pl.length<MAX?t("waitStart"):t("full")}</p>`}</div>`}
+  if(S.p==="lobby")return `${me.host?`<div class="card"><h3>${t("cat")}</h3><div class="mode">${["turn","rand"].map(m=>`<button class="alt" data-mode="${m}" aria-pressed="${S.cat===m}">${t(m)}<small>${t(m+"H")}</small></button>`).join("")}</div><label for="rounds">${t("rounds")}</label><select id="rounds">${[5,10,15,20].map(n=>`<option ${n===S.tot?"selected":""}>${n}</option>`).join("")}</select></div>`:""}
+<div class="card"><h3>${t("code")}</h3><div class="code">${esc(me.code)}</div>${qr()}<button class="alt" data-do="copy">${t(FB&&navigator.share?"share":"copy")}</button></div>
+<div class="card"><ul class="rank">${S.pl.map(p=>`<li>${face(p.v)}<span>${esc(p.n)}</span></li>`).join("")}</ul>${me.host?`<button data-do="start" ${S.pl.length<2?"disabled":""}>${t("start")}</button>${S.pl.length<2?`<p class="hint">${t("need2")}</p>`:""}`:`<p>${S.pl.some(p=>p.id===me.id)||S.pl.length<MAX?t("waitStart"):t("full")}</p>`}</div>`;
   if(S.p==="end"){const r=S.pl.map((p,i)=>({...p,i})).sort((a,b)=>b.s-a.s),tie=r[1]&&r[1].s===r[0].s;
     return `<h1>${tie?t("tie"):esc(r[0].n)+" "+t("won")}</h1><div class="card"><h3>${t("final")}</h3><ol class="rank">${r.map(p=>`<li>${face(p.v,p.f)}<span>${esc(p.n)}</span><b>${+p.s}</b></li>`).join("")}</ol></div>${me.host?`<button data-do="again">${t("again")}</button>`:""}`}
   if(S.p==="pick"){const i=S.pl.findIndex(p=>p.id===S.pk),p=S.pl[i]||{},yo=S.pk===me.id;
@@ -277,8 +281,7 @@ ${room?"":`<p class="hint">${roomBad?t(FB?"offWeb":"offline"):t("connecting")}</
 function bind(){
   const n=$("name");if(n)n.oninput=()=>st.set("name",n.value);
   const a=$("ans");if(a)a.oninput=()=>st.set("draft",a.value);
-  const r=$("rounds");if(r)r.onchange=()=>{S.tot=+r.value;save()};
-  const c=$("cat");if(c)c.onchange=()=>{S.cat=c.value;save()}}
+  const r=$("rounds");if(r)r.onchange=()=>{S.tot=+r.value;save()};}
 // ---------- Aktionen ----------
 function enter(o){const name=str($("name").value,16);if(!name)return toast(t("needName")),$("name").focus();
   if(FB&&!o.solo){if(busy)return;busy=true;const m={av,id:mk(6,"abcdefghijklmnopqrstuvwxyz"),name,...o};lastJ="";
@@ -287,7 +290,7 @@ function enter(o){const name=str($("name").value,16);if(!name)return toast(t("ne
 function begin(m,name){
   st.set("name",name);S=null;H=null;mine={r:0,a:null,v:null};editing=true;fixedAs=null;busy=false;st.del("draft");
   me=m;me.av=av;st.set("av",av);
-  if(me.host){H={ans:{},votes:{},used:st.get("used")||[]};S={p:"lobby",r:rnd(1e6),n:0,tot:me.solo?5:10,cat:me.solo?"host":"turn",pl:[],in:[],done:[]};hostTick();if(me.solo)newGame();save()}
+  if(me.host){H={ans:{},votes:{},used:st.get("used")||[]};S={p:"lobby",r:rnd(1e6),n:0,tot:me.solo?5:10,cat:me.solo?"host":st.get("mode")==="rand"?"rand":"turn",pl:[],in:[],done:[]};hostTick();if(me.solo)newGame();save()}
   else{searchFrom=Date.now();setTimeout(draw,9200);st.set("session",{me,mine,at:Date.now()});publish();tick()}
   scrollTo(0,0)}
 const act={
@@ -308,6 +311,7 @@ const act={
 function commit(){if(me.host)return hostTick(),me&&S&&save();st.set("session",{me,mine,at:Date.now()});publish();draw()}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;
   if(b.dataset.kind||b.dataset.col){av=b.dataset.kind?+b.dataset.kind*8+(av&7):(av>>3)*8+ +b.dataset.col;st.set("av",av);const cd=$("code").value;sig="";draw();$("code").value=cd;document.querySelector(b.dataset.kind?`[data-kind="${b.dataset.kind}"]`:`[data-col="${b.dataset.col}"]`).focus();return}
+  if(b.dataset.mode){S.cat=b.dataset.mode;st.set("mode",S.cat);return save()}
   if(b.dataset.do)return act[b.dataset.do]();
   if(b.dataset.c){mine={...mine,r:S.r,c:+b.dataset.c};document.querySelectorAll("[data-c]").forEach(x=>x.disabled=true);return commit()}
   if(b.dataset.v){mine={...mine,r:S.r,v:+b.dataset.v};commit()}});
