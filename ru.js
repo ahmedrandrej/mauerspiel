@@ -1,6 +1,21 @@
 /* Russische Übersetzung für das Handy (Anzeige: Deutsch + Russisch). */
 window.RU = {
   t: {
+    "JETZT verteidigt ihr euch! 30 Sekunden.": "СЕЙЧАС вы защищаетесь! 30 секунд.",
+    "Jetzt verteidigt sich:": "Сейчас защищается:",
+    "Anklagebank": "Скамья подсудимых",
+    "Ihr seid angeklagt! Beim Gericht habt ihr 30 Sekunden, um euch zu verteidigen.": "Вас обвинили! На суде у вас будет 30 секунд, чтобы защититься.",
+
+    "Noch nicht bestätigt! Drückt unten auf den roten Knopf.": "Ещё не подтверждено! Нажмите внизу красную кнопку.",
+    "Die Sabotage für heute Nacht hat schon ein anderer Spion gewählt. Ihr könnt Steine zerstören.": "Саботаж на эту ночь уже выбрал другой шпион. Вы можете разрушать камни.",
+    "Welche Familie sabotiert ihr? Sie darf morgen nicht abstimmen. Ist es der Prophet oder ein Wächter und schützt ihn niemand, kann er in dieser Nacht nichts tun. Ihr dürft auch euch selbst sabotieren.": "Какую семью вы саботируете? Она завтра не голосует. Если это пророк или стражник и его никто не защитил, он этой ночью ничего не сможет сделать. Можно саботировать и себя.",
+    "Ihr wurdet heute Nacht sabotiert. Ihr bekommt keine Offenbarung. Augen zu.": "Вас этой ночью саботировали. Откровения не будет. Закройте глаза.",
+    "Ihr wurdet heute Nacht sabotiert. Ihr könnt nicht wachen. Augen zu.": "Вас этой ночью саботировали. Вы не можете охранять. Закройте глаза.",
+    "Ihr sitzt im Gefängnis.": "Вы в тюрьме.",
+    "Ihr wart Spione. Sanballats Plan ist für euch gescheitert. Ihr dürft nicht mehr mitspielen und nichts verraten.": "Вы были шпионами. План Санаваллата для вас провалился. Вы больше не играете и ничего не выдаёте.",
+    "Ihr wurdet unschuldig verhaftet.": "Вас арестовали невинно.",
+    "Das ist traurig, aber ihr wart treue Bauleute. Bleibt still sitzen und betet für Jerusalem. Ihr dürft nicht mehr abstimmen.": "Это грустно, но вы были верными строителями. Сидите тихо и молитесь за Иерусалим. Голосовать вы больше не можете.",
+
     "Eure Zeile:": "Ваша строчка:",
     "Die allerletzte Zeile singen alle zusammen.": "Самую последнюю строчку поют все вместе.",
     "JETZT IHR! Steht auf und singt:": "СЕЙЧАС ВЫ! Встаньте и пойте:",

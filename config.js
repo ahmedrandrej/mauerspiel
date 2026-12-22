@@ -22,5 +22,5 @@ window.MAUER_CONFIG = {
   spione: 3,              // Spion-Paare
   steineProSpion: 5,      // Ersatzwert. Automatisch: 15 Steine pro Nacht geteilt durch die freien Spione
   bau: { an: false, proStein: 3, max: 4 },   // Bau-Aufgabe am Markt (aus). an: true = je 3 richtige Antworten 1 Stein, höchstens 4 pro Markt
-  zeiten: { schlaf: 10, spione: 60, prophet: 25, waechter: 15, markt: 180, anklage: 60, verteidigung: 120, abstimmung: 60, challenge: 120 }
+  zeiten: { schlaf: 10, spione: 60, prophet: 30, waechter: 20, markt: 180, anklage: 60, verteidigung: 120, abstimmung: 60, challenge: 120 }
 };

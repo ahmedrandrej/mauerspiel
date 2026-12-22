@@ -92,12 +92,18 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
         <h3 id="monT">Diese Nacht</h3>
         <ul class="mon" id="mon"></ul>
       </div>
+      <div class="card" id="bankBox">
+        <h3>Anklagebank (höchstens 3)</h3>
+        <div id="bankL"></div>
+        <div class="row" style="margin-top:6px"><select id="bankSel" style="flex:1"></select><button id="bankAdd">Anklagen</button></div>
+        <p class="small mut">Beim Gericht hat jede angeklagte Familie 30 Sekunden zur Verteidigung. Die Leinwand zeigt die Uhr.</p>
+      </div>
       <div class="card" id="urteil">
         <h3>Urteil</h3>
         <div id="tally"></div>
         <div id="zaehl" style="margin-top:8px">
-          <p class="small mut">Abstimmung im Raum: Stimmen eintippen (Familien)</p>
-          <div class="row"><label>Dafür <input id="vJa" type="number" min="0" inputmode="numeric" style="width:70px"></label><label>Dagegen <input id="vNein" type="number" min="0" inputmode="numeric" style="width:70px"></label></div>
+          <p class="small mut">Abstimmung im Raum: Wie viele Familien stehen hinter jeder Angeklagten?</p>
+          <div id="vIn"></div>
           <p id="vErg" style="margin:6px 0"></p>
         </div>
         <div class="row" style="margin-top:8px"><select id="arr" style="flex:1"></select><button class="red" id="arrGo">Verhaften und aufdecken</button></div>
@@ -193,8 +199,14 @@ function render() {
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]), mx = top.length ? top[0][1] : 1;
   $("tally").innerHTML = p.vote === "handy" ? (top.length ? top.slice(0, 8).map(([z, c]) => `<div>${esc(fname(S.fam[z]))}</div><div class="tb"><div class="b" style="width:${c / mx * 100}%"></div><span>${c}</span></div>`).join("") : "<p class='mut small'>Noch keine Stimmen.</p>") : "<p class='mut small'>Abstimmung im Raum: Wer hinter einer Familie steht, stimmt für die Verhaftung.</p>";
   $("zaehl").hidden = p.vote === "handy";
-  zaehl();
-  const keep = $("arr").value;
+  const sieger = zaehl();
+  const bank = (p.bank || []).filter(id => S.fam[id]);
+  $("bankL").innerHTML = bank.length ? bank.map(id => `<div class="row"><b style="flex:1">${esc(fname(S.fam[id]))}</b><button class="sec" data-unbank="${id}">entfernen</button></div>`).join("") : "<p class='small mut'>Noch niemand angeklagt.</p>";
+  $("bankSel").innerHTML = `<option value="">Familie wählen …</option>` + ids.filter(id => S.fam[id].st !== "haft" && !bank.includes(id)).map(id => `<option value="${id}">${esc(fname(S.fam[id]))}</option>`).join("");
+  $("bankAdd").disabled = bank.length >= 3;
+  $("arrGo").disabled = p.haftR === p.round;
+  $("arrGo").textContent = p.haftR === p.round ? "Heute schon verhaftet" : "Verhaften und aufdecken";
+  const keep = $("arr").value || sieger || "";
   $("arr").innerHTML = `<option value="">Familie wählen …</option>` + ids.filter(id => S.fam[id].st !== "haft").map(id => `<option value="${id}" ${id === keep ? "selected" : ""}>${esc(fname(S.fam[id]))}${cnt[id] ? " (" + cnt[id] + " Stimmen)" : ""}</option>`).join("");
 }
 setInterval(() => { const p = S.pub; if (p) $("tm").textContent = p.dur ? mmss(left(p)) : ""; }, 500);
@@ -226,17 +238,29 @@ $("liedAuto").onclick = act(() => M.liedAuto(!(S.pub.lied && S.pub.lied.auto)));
 var liedHatTakt = null; var liedTaktCheck = () => DB.get(P("priv/liedTakt")).then(t => { liedHatTakt = !!(t && t.length === window.LIED.zeilen.length); render(); });
 $("rz").addEventListener("click", e => { const b = e.target.closest("[data-rz]"); if (!b) return; const d = +b.dataset.rz, NT = Object.keys(S.fam).length;
   const cur = M.rollenFor(S.pub, NT).spion; pubSet({ rz: d === 0 ? null : { spion: Math.max(1, Math.min(NT || 1, cur + d)) } }).then(render); });
-var zaehlR = null;
+var zaehlR = null, zaehlT = null;
+// Stimmen zählen: im Raum eingetippt (pub.zaehl) oder per Handy. Urteil gilt, wenn die Familie mit den meisten
+// Stimmen allein vorne liegt und mehr als die Hälfte der Stimmberechtigten für sie gestimmt hat.
+function stimmen(p) {
+  if (p.vote === "handy") { const c = {}; Object.values(S.votes[p.round] || {}).forEach(z => c[z] = (c[z] || 0) + 1); return c; }
+  return Object.assign({}, p.zaehl || {});
+}
 function zaehl() {
   const p = S.pub; if (!p) return;
-  if (zaehlR !== p.round) { zaehlR = p.round; $("vJa").value = ""; $("vNein").value = ""; }
-  const stimm = Object.keys(S.fam).filter(id => S.fam[id].st !== "haft" && S.fam[id].sab !== p.round).length;
-  const ja = +$("vJa").value || 0, nein = +$("vNein").value || 0, noetig = Math.floor(stimm / 2) + 1;
-  if (!$("vJa").value && !$("vNein").value) { $("vErg").innerHTML = `<span class="small mut">Stimmberechtigt: ${stimm} Familien (ohne Verhaftete und heute Sabotierte). Nötig: ${noetig} Stimmen dafür.</span>`; return; }
-  const gilt = ja >= noetig && ja > nein;
-  $("vErg").innerHTML = (ja + nein > stimm ? `<span class="err">Achtung: mehr Stimmen als Stimmberechtigte (${stimm}).</span><br>` : "") + (gilt ? `<b style="color:#4fd27a">Urteil gilt: ${ja} von ${stimm} dafür (nötig ${noetig}). Jetzt verhaften.</b>` : `<b style="color:#e0675f">Urteil gilt nicht: ${ja} dafür, ${nein} dagegen, nötig ${noetig} von ${stimm}. Niemand wird verhaftet.</b>`);
+  const bank = (p.bank || []).filter(id => S.fam[id]);
+  const sig = p.round + ":" + bank.join(",");
+  if (zaehlR !== sig) { zaehlR = sig; $("vIn").innerHTML = bank.map(id => `<div class="row"><span style="flex:1">${esc(fname(S.fam[id]))}</span><input data-v="${id}" type="number" min="0" inputmode="numeric" style="width:80px" value="${(p.zaehl && p.zaehl[id]) ?? ""}"></div>`).join("") || "<p class='small mut'>Zuerst Familien auf die Anklagebank setzen.</p>"; }
+  const stimm = Object.keys(S.fam).filter(id => S.fam[id].st !== "haft" && S.fam[id].sab !== p.round).length, noetig = Math.floor(stimm / 2) + 1;
+  const c = stimmen(p), top = Object.entries(c).filter(([id]) => S.fam[id]).sort((x, y) => y[1] - x[1]);
+  if (!top.length || !top[0][1]) { $("vErg").innerHTML = `<span class="small mut">Stimmberechtigt: ${stimm} Familien (ohne Verhaftete und heute Sabotierte). Nötig: ${noetig} Stimmen.</span>`; return null; }
+  const [fid, n] = top[0], gleich = top[1] && top[1][1] === n, gilt = n >= noetig && !gleich;
+  $("vErg").innerHTML = gilt ? `<b style="color:#4fd27a">Urteil gilt: ${esc(fname(S.fam[fid]))} mit ${n} von ${stimm} Stimmen (nötig ${noetig}). Jetzt verhaften.</b>` : `<b style="color:#e0675f">Urteil gilt nicht: ${gleich ? "Gleichstand" : "höchstens " + n + " Stimmen"}, nötig ${noetig} von ${stimm}. Niemand wird verhaftet.</b>`;
+  return gilt ? fid : null;
 }
-$("vJa").oninput = zaehl; $("vNein").oninput = zaehl;
+$("vIn").addEventListener("input", e => { const el = e.target.closest("[data-v]"); if (!el) return; clearTimeout(zaehlT);
+  zaehlT = setTimeout(() => { const z = {}; document.querySelectorAll("#vIn [data-v]").forEach(i => { if (i.value !== "") z[i.dataset.v] = Math.max(0, +i.value || 0); }); pubSet({ zaehl: z }); }, 300); });
+$("bankAdd").onclick = act(async () => { const id = $("bankSel").value; const b = (S.pub.bank || []).slice(); if (!id || b.includes(id) || b.length >= 3) return; b.push(id); await pubSet({ bank: b }); });
+$("bankL").addEventListener("click", e => { const x = e.target.closest("[data-unbank]"); if (!x) return; pubSet({ bank: (S.pub.bank || []).filter(i => i !== x.dataset.unbank), ["zaehl/" + x.dataset.unbank]: null }).then(render); });
 $("botAdd").onclick = act(() => M.addBots(5));
 $("botDel").onclick = act(() => M.removeBots());
 document.querySelectorAll("[data-st]").forEach(b => b.onclick = act(async () => {

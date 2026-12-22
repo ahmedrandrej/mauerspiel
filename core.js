@@ -134,18 +134,28 @@ const SPUR = {
   Fischer: ["Etwas wurde an dem Tor gefunden, das nach dieser Ware benannt ist.", "Es roch nach Salz und Netzen, und kleine Schuppen glitzerten im Sand."]
 };
 const spur = (b, leicht) => (SPUR[b] && SPUR[b][leicht ? 1 : 0]) || ("Spuren von einem " + b + ".");
-// Hinweis des Tages: jeden Tag die Spur eines anderen Spions, der noch frei ist
+// Gruppen-Spuren: passen auf mehrere Berufe
+const GRUPPE = {
+  feuer: { b: ["Goldschmied", "Silberschmied", "Schmied", "Kalkbrenner", "Ziegelmacher", "Bäcker", "Koch"], t: "Am Tor war der Boden noch warm, und es roch nach Rauch. Wer hatte in der Nacht etwas mit Feuer zu tun?" },
+  tempel: { b: ["Priester", "Levit", "Tempeldiener", "Sänger", "Torhüter", "Salbenmischer"], t: "Leise Schritte kamen in der Nacht vom Haus Gottes her. Wer ist dort oft unterwegs?" },
+  bau: { b: ["Steinhauer", "Steinträger", "Maurer", "Zimmermann", "Holzfäller", "Seiler"], t: "Feiner Staub und kleine Splitter lagen am Tor, wie von der Baustelle. Wer arbeitet jeden Tag mit den Händen an der Mauer?" },
+  draussen: { b: ["Kaufmann", "Hirte", "Fischer", "Wasserträger", "Schreiber"], t: "Fußspuren kamen von draußen, von den Feldern, Brunnen und Märkten vor der Stadt. Wer ist viel unterwegs?" }
+};
+const gruppeVon = b => Object.values(GRUPPE).find(g => g.b.includes(b));
+// Hinweis des Tages: jeden Tag eine Spur eines anderen freien Spions.
+// Tag 1 und 2: nur eine Gruppen-Spur (passt auf viele Berufe), ab Tag 3: ein schweres Bibel-Rätsel.
 async function hinweisFor(round) {
   const [roles, fam] = await Promise.all([DB.get(P("roles")), DB.get(P("fam"))]);
   const frei = freieSpione(roles, fam).sort((a, b) => ((fam[a] && fam[a].n) || 99) - ((fam[b] && fam[b].n) || 99));
   if (!frei.length) return "Heute gibt es keinen Hinweis.";
-  const id = frei[(round - 1) % frei.length];
-  return `Rätsel des Tages: Am Tor fand man eine Spur der Spione. ${spur(roles[id].beruf, round > 2)} Welcher Beruf passt dazu?`;
+  const id = frei[(round - 1) % frei.length], b = roles[id].beruf, g = gruppeVon(b);
+  if (round <= 2 && g) return `Spur der Spione: ${g.t}`;
+  return `Rätsel des Tages: Am Tor fand man eine Spur der Spione. ${spur(b, false)} Welcher Beruf passt dazu?`;
 }
 const ROLLEN = {
-  spion: { name: "Spione", farbe: "#d8342c", text: "Ihr seid Spione von Sanballat. Niemand darf es wissen. In jeder Nacht wählt ihr: entweder Steine der Mauer zerstören oder eine Familie sabotieren. Am Tag tut ihr so, als wärt ihr Bauleute. Euer Ausweis ist echt, ihr dürft ihn zeigen. Ihr gewinnt, wenn die Mauer fällt." },
-  prophet: { name: "Prophet", farbe: "#8a6ad8", text: "Gott zeigt euch die Wahrheit. In jeder Nacht wählt ihr eine Familie auf dem Handy. Ihr seht sofort: ehrlich oder Spion. Am Tag dürft ihr das erzählen. Aber Vorsicht: Die Spione wollen euch sabotieren." },
-  waechter: { name: "Wächter", farbe: "#3a8ad8", text: "Ihr stellt Wachen auf, wie in Nehemia 4. In jeder Nacht wacht ihr nach den Spionen auf und wählt eine Familie. Wollten die Spione genau diese Familie sabotieren, habt ihr sie geheilt. Ihr dürft nicht zwei Nächte hintereinander dieselbe Familie wählen." },
+  spion: { name: "Spione", farbe: "#d8342c", text: "Ihr seid Spione von Sanballat. Niemand darf es wissen. In jeder Nacht wählt ihr: entweder Steine der Mauer zerstören oder eine Familie sabotieren (pro Nacht nur eine Sabotage für alle Spione zusammen, ihr dürft auch euch selbst sabotieren, um unverdächtig zu wirken). Am Tag tut ihr so, als wärt ihr Bauleute. Euer Ausweis ist echt, ihr dürft ihn zeigen. Ihr gewinnt, wenn die Mauer fällt." },
+  prophet: { name: "Prophet", farbe: "#8a6ad8", text: "Gott zeigt euch die Wahrheit. In jeder Nacht wählt ihr eine Familie auf dem Handy. Ihr seht sofort: ehrlich oder Spion. Am Tag dürft ihr das erzählen. Aber Vorsicht: Werdet ihr in der Nacht sabotiert und kein Wächter schützt euch, seht ihr in dieser Nacht nichts." },
+  waechter: { name: "Wächter", farbe: "#3a8ad8", text: "Ihr stellt Wachen auf, wie in Nehemia 4. In jeder Nacht wacht ihr nach den Spionen auf und wählt eine Familie. Wollten die Spione genau diese Familie sabotieren, habt ihr sie geheilt. Werdet ihr selbst sabotiert, könnt ihr in dieser Nacht nicht wachen. Ihr dürft nicht zwei Nächte hintereinander dieselbe Familie wählen." },
   bau: { name: "Bauleute", farbe: "#c9952f", text: "Ihr seid treue Bauleute von Jerusalem. Nachts schlaft ihr (Augen zu). Am Tag redet ihr mit anderen, zeigt euren Ausweis, sucht die Spione und helft bei der Challenge. Ihr gewinnt, wenn die Mauer steht." }
 };
 const SABO_TEXT = "Ihr wurdet in der Nacht sabotiert. Heute arbeitet ihr nicht: Ihr dürft heute nicht abstimmen.";
@@ -155,14 +165,14 @@ const PH = {
   lobby:        { t: "Anmeldung",                next: "rollen" },
   rollen:       { t: "Rollen ansehen",           next: "schlaf" },
   schlaf:       { t: "Die Nacht beginnt",        next: "spione",       night: 1, dur: "schlaf", auto: 1 },
-  spione:       { t: "Nacht: Spione",            next: "prophet",      night: 1, dur: "spione", auto: 1 },
-  prophet:      { t: "Nacht: Prophet",           next: "waechter",     night: 1, dur: "prophet", auto: 1 },
-  waechter:     { t: "Nacht: Wächter",           next: "morgen",       night: 1, dur: "waechter", auto: 1 },
+  spione:       { t: "Nacht: Spione",            next: "waechter",     night: 1, dur: "spione", auto: 1 },
+  waechter:     { t: "Nacht: Wächter",           next: "prophet",      night: 1, dur: "waechter", auto: 1 },
+  prophet:      { t: "Nacht: Prophet",           next: "morgen",       night: 1, dur: "prophet", auto: 1 },
   morgen:       { t: "Morgen",                   next: "hinweis" },
   hinweis:      { t: "Hinweis des Tages",        next: "markt" },
   markt:        { t: "Marktplatz",               next: "anklage",      dur: "markt" },
-  anklage:      { t: "Verdacht äußern",          next: "verteidigung", dur: "anklage" },
-  verteidigung: { t: "Gericht: Verteidigung",    next: "abstimmung",   dur: "verteidigung" },
+  anklage:      { t: "Verdacht: Anklagebank",    next: "verteidigung", dur: "anklage" },
+  verteidigung: { t: "Gericht",                  next: "abstimmung" },
   abstimmung:   { t: "Abstimmung",               next: "ergebnis",     dur: "abstimmung" },
   ergebnis:     { t: "Urteil",                   next: "schlaf" },
   ende:         { t: "Spielende",                next: null }
@@ -217,9 +227,6 @@ function finalize(roles, fam) {
   const honest = ids.filter(i => roles[i].role !== "spion");
   ids.forEach(i => { delete roles[i].mates; delete roles[i].zeuge; });
   spies.forEach(i => { roles[i].mates = spies.filter(j => j !== i).map(j => fname(fam[j])); });
-  const bau = shuffle(ids.filter(i => roles[i].role === "bau"));
-  const nz = Math.min(5, Math.floor(bau.length / 4));
-  bau.slice(0, nz).forEach(i => { const c = shuffle(honest.filter(j => j !== i))[0]; if (c) roles[i].zeuge = c; });
   const spyB = [...new Set(spies.map(i => roles[i].beruf))];
   const used = [...new Set(ids.map(i => roles[i].beruf))];
   const free = shuffle(used.filter(b => !spyB.includes(b)));
@@ -246,6 +253,14 @@ async function deal() {
   const berufe = shuffle(ids.map((_, k) => pool[k % pool.length]));
   const codes = shuffle(Array.from({ length: 9000 }, (_, k) => 1000 + k)).slice(0, ids.length);
   order.forEach((id, k) => { roles[id] = { role: k < ns ? "spion" : k < ns + np ? "prophet" : k < ns + np + nw ? "waechter" : "bau", beruf: berufe[k], code: String(codes[k]) }; });
+  // Spione bekommen nur Berufe, die mindestens 3 Familien haben (sonst sind sie zu leicht zu finden)
+  const cnt = {}; Object.values(roles).forEach(r => cnt[r.beruf] = (cnt[r.beruf] || 0) + 1);
+  order.slice(0, ns).forEach(id => {
+    if (cnt[roles[id].beruf] >= 3) return;
+    const B = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+    const other = order.slice(ns).find(j => roles[j].beruf === B);
+    if (other && cnt[B] >= 3) { roles[other].beruf = roles[id].beruf; roles[id].beruf = B; }
+  });
   const upd = {};
   ids.forEach((id, k) => { upd["fam/" + id + "/n"] = k + 1; fam[id].n = k + 1; });
   const f = finalize(roles, fam);
@@ -278,6 +293,29 @@ async function lateJoin(fid) { // Nachzügler bekommen Bauleute
 }
 
 /* ================= Phasen ================= */
+// so lange dauern die Ansagen am Anfang einer Nachtphase (Sekunden), die Zeit kommt dazu
+const ANSAGE = { spione: 15, waechter: 22, prophet: 10 };
+const VERTEIDIGUNG = 30; // Sekunden je angeklagter Familie
+// Sabotage der Nacht: nur eine Spion-Familie darf sabotieren, die zuerst gewählt hat
+function sabSieger(A, R, F) {
+  const ok = id => F[id] && F[id].st !== "haft";
+  const c = Object.keys(A).filter(id => R[id] && R[id].role === "spion" && ok(id) && A[id] && (A[id].t === "sab" || A[id].t === "beides") && (A[id].z || A[id].koerper));
+  c.sort((a, b) => (A[a].ts || 0) - (A[b].ts || 0));
+  return c[0] || null;
+}
+// wer in dieser Nacht sabotiert wird (ohne Wächter-Schutz) – für Wächter und Prophet
+async function nachtBlock(phase, round) {
+  const [act, roles, fam] = await Promise.all([DB.get(P("act/" + round)), DB.get(P("roles")), DB.get(P("fam"))]);
+  const A = act || {}, R = roles || {}, F = fam || {};
+  const s = sabSieger(A, R, F); if (!s || !A[s].z) return;
+  const z = A[s].z, upd = {};
+  if (phase === "waechter" && R[z] && R[z].role === "waechter") upd["roles/" + z + "/block"] = round;
+  if (phase === "prophet" && R[z] && R[z].role === "prophet") {
+    const geschuetzt = Object.keys(R).some(x => R[x].role === "waechter" && F[x] && F[x].st !== "haft" && R[x].block !== round && A[x] && A[x].t === "wache" && A[x].z === z);
+    if (!geschuetzt) upd["roles/" + z + "/block"] = round;
+  }
+  if (Object.keys(upd).length) await DB.update(P(), upd);
+}
 async function go(phase, expectSeq) {
   const pre = {};
   const pub0 = await DB.get(P("pub"));
@@ -289,11 +327,14 @@ async function go(phase, expectSeq) {
   if (phase === "morgen") { const rn = await resolveNight(round, pub0); sabUpd = rn.sabUpd; delete rn.sabUpd; Object.assign(pre, rn); }
   if (phase === "schlaf" || phase === "spione") { const [rr, ff] = await Promise.all([DB.get(P("roles")), DB.get(P("fam"))]); const fr = freieSpione(rr, ff).length; pre.spy = { frei: fr, pro: steinePro(fr) }; }
   if (phase === "hinweis") pre.hint = await hinweisFor(round);
+  if (phase === "waechter" || phase === "prophet") await nachtBlock(phase, round);
   const def = PH[phase];
   const res = await DB.tx(P("pub"), p => {
     if (!p || p.seq !== pub0.seq) return undefined;
     p.phase = phase; p.seq++; p.round = round; p.startAt = DB.now();
-    p.dur = def.dur ? C.zeiten[def.dur] + (phase === "spione" && p.variant === "tablet" ? 30 : 0) : 0;
+    p.dur = def.dur ? C.zeiten[def.dur] + (ANSAGE[phase] || 0) + (phase === "spione" && p.variant === "tablet" ? 30 : 0) : 0;
+    if (phase === "verteidigung") p.dur = Math.max(1, (p.bank || []).length) * VERTEIDIGUNG + 5;
+    if (phase === "anklage") { p.bank = []; p.zaehl = null; }
     if (phase === "schlaf") { p.reveal = null; p.morning = null; p.hint = null; }
     Object.assign(p, pre);
     return p;
@@ -311,7 +352,8 @@ async function resolveNight(r, pub) {
   const [act, roles, fam] = await Promise.all([DB.get(P("act/" + r)), DB.get(P("roles")), DB.get(P("fam"))]);
   const A = act || {}, R = roles || {}, F = fam || {};
   const ok = id => F[id] && F[id].st !== "haft";
-  const blocked = id => F[id] && F[id].sab === r - 1 && R[id] && (R[id].role === "prophet" || R[id].role === "waechter");
+  const blocked = id => R[id] && R[id].block === r;
+  const sieger = sabSieger(A, R, F);
   const stones = (pub.stones || []).slice();
   const fallen = [], sab = [];
   const guards = [];
@@ -321,12 +363,12 @@ async function resolveNight(r, pub) {
     if (R[id].role !== "spion" || !ok(id) || !A[id]) continue;
     const a = A[id], beides = allein && a.t === "beides";
     if ((a.t === "steine" || beides) && a.s) (a.s || []).slice(0, pro).forEach(i => { if (stones[i]) { stones[i] = 0; fallen.push(i); } });
-    if ((a.t === "sab" || beides) && a.z && ok(a.z) && !sab.includes(a.z)) sab.push(a.z);
+    if ((a.t === "sab" || beides) && id === sieger && a.z && ok(a.z) && !sab.includes(a.z)) sab.push(a.z);
   }
   // Variante „vorne“: Spione tippen ohne Code direkt an der Leinwand (act/<r>/_vorne/<stein>)
   if (A._vorne) {
     const spione = Object.keys(R).filter(id => R[id].role === "spion" && ok(id));
-    const max = allein ? pro : Math.max(0, spione.length - spione.filter(id => A[id] && A[id].t === "sab").length) * pro;
+    const max = allein ? pro : Math.max(0, spione.length - spione.filter(id => A[id] && A[id].t === "sab" && id === sieger).length) * pro;
     Object.keys(A._vorne).map(Number).slice(0, max).forEach(i => { if (stones[i]) { stones[i] = 0; fallen.push(i); } });
   }
   const saved = sab.some(z => guards.includes(z));
@@ -344,6 +386,7 @@ async function answerProphet(r, pfid, target) {
 async function arrest(fid) {
   const [roles, fam, pub] = await Promise.all([DB.get(P("roles")), DB.get(P("fam")), DB.get(P("pub"))]);
   if (!roles || !roles[fid] || !pub) return;
+  if (pub.haftR === pub.round) throw new Error("Heute wurde schon eine Familie verhaftet. Pro Tag nur eine Verhaftung.");
   const spy = roles[fid].role === "spion";
   const stones = (pub.stones || []).slice();
   for (let c = 0, q = spy ? C.wiederaufbau : -C.wiederaufbau; q > 0 ? c < q : c > q; c += q > 0 ? 1 : -1) {
@@ -355,7 +398,8 @@ async function arrest(fid) {
   const upd = {
     ["fam/" + fid + "/st"]: "haft",
     "pub/reveal": { fid, name: fname(fam[fid]), role: roles[fid].role, spy, t: DB.now() },
-    "pub/stones": stones
+    "pub/stones": stones,
+    "pub/haftR": pub.round
   };
   if (spiesLeft === 0) upd["pub/over"] = "bauleute";
   else if (up(stones) <= faellt(pub)) upd["pub/over"] = "spione";
@@ -444,7 +488,15 @@ function autopilot(state) {
   setInterval(async () => {
     const pub = state.pub, roles = state.roles, act = state.act; if (!pub || !roles || !act) return;
     const A = act[pub.round] || {};
-    for (const id in A) if (A[id].t === "seher" && roles[id] && roles[id].role === "prophet" && !(roles[id].vis && roles[id].vis[pub.round])) {
+    // nur eine Sabotage pro Nacht: die anderen Spione erfahren, dass sie schon vergeben ist
+    if (pub.phase === "spione" && state.fam) {
+      const s = sabSieger(A, roles, state.fam);
+      if (s) for (const id in roles) if (roles[id].role === "spion" && id !== s && !(roles[id].sabZu && roles[id].sabZu.r === pub.round)) {
+        roles[id].sabZu = { r: pub.round, fid: s };
+        DB.set(P("roles/" + id + "/sabZu"), { r: pub.round, fid: s }).catch(e => console.warn(e));
+      }
+    }
+    for (const id in A) if (A[id].t === "seher" && roles[id] && roles[id].role === "prophet" && roles[id].block !== pub.round && !(roles[id].vis && roles[id].vis[pub.round])) {
       roles[id].vis = roles[id].vis || {}; roles[id].vis[pub.round] = 1;
       answerProphet(pub.round, id, A[id].z).catch(e => console.warn(e));
     }
@@ -452,13 +504,13 @@ function autopilot(state) {
     if (["morgen", "hinweis"].includes(pub.phase) && state.fam) {
       const F = state.fam, R = roles;
       const ok = id => F[id] && F[id].st !== "haft";
-      const allowed = Object.keys(A).filter(id => R[id] && R[id].role === "spion" && ok(id) && (A[id].t === "sab" || A[id].t === "beides") && A[id].koerper).length;
+      const sg = sabSieger(A, R, F), allowed = sg && A[sg].koerper ? 1 : 0;
       const done = Object.keys(A).filter(id => A[id].tippDone).length;
       state.tippSeen = state.tippSeen || {};
       for (const id in A) if (A[id].tipp && !A[id].tippDone && !state.tippSeen[pub.round + id]) {
         state.tippSeen[pub.round + id] = 1;
         if (done >= allowed) continue;
-        const saved = Object.keys(R).some(x => R[x].role === "waechter" && ok(x) && F[x].sab !== pub.round - 1 && A[x] && A[x].t === "wache" && A[x].z === id);
+        const saved = Object.keys(R).some(x => R[x].role === "waechter" && ok(x) && R[x].block !== pub.round && A[x] && A[x].t === "wache" && A[x].z === id);
         const upd = { ["act/" + pub.round + "/" + id + "/tippDone"]: true, ["pub/morning/tipp/" + id]: { name: fname(F[id]), saved, t: DB.now() } };
         if (!saved) upd["fam/" + id + "/sab"] = pub.round;
         DB.update(P(), upd).catch(e => console.warn(e));

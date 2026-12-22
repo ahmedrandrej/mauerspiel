@@ -50,6 +50,17 @@ body.markt #wall{opacity:0}
 /* große Einblendungen */
 .ov{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:4vh 5vw;background:#000b}
 .ov.on{display:grid}
+#ecke{right:1.5vw;bottom:9vh;max-width:30vw;text-align:right;font:600 1.9vh/1.35 "Source Sans 3",sans-serif;background:#000a;border-radius:1vh;padding:.8vh 1vw;display:none}
+#ecke.on{display:block}#ecke b{color:var(--gold)}
+#bank{position:absolute;left:4vw;right:4vw;top:22vh;display:none;justify-content:center;gap:2vw;z-index:4}
+#bank.on{display:flex}
+#bank .ak{background:#140d08e8;border:2px solid #6a4a2a;border-radius:2vh;padding:2.2vh 2vw;min-width:20vw;text-align:center}
+#bank .ak h3{font:800 4.4vh Cinzel,serif;margin:0}
+#bank .ak .bu{font:800 3vh Cinzel,serif;color:var(--gold)}
+#bank .ak .uhr{font:800 7vh Cinzel,serif;margin-top:1vh}
+#bank .ak.jetzt{border-color:var(--gold);transform:scale(1.08);box-shadow:0 0 4vh #e8b54a66}
+#bank .ak.fertig{opacity:.45}
+#bank .ak .st{font:800 5vh Cinzel,serif;color:#9fe3b0}
 #lied{background:radial-gradient(ellipse at center,#1d3a24,#0a140d);z-index:20}
 #lied h3{font:700 4vh Cinzel,serif;color:var(--gold);margin:0 0 3vh}
 #lied h2{font-size:8vh;line-height:1.15;margin:1vh 0}
@@ -113,6 +124,8 @@ body.tapping #stage{touch-action:manipulation}
   <div class="hud" id="timer"></div>
   <div class="hud" id="cap"></div>
   <div id="tally"></div>
+  <div id="bank"></div>
+  <div class="hud" id="ecke"></div>
   <div class="hud" id="score">
     <div class="side l"><h3>Bauleute</h3><div class="meter"><i id="mB"></i></div><span id="tB"></span></div>
     <div id="lead"></div>
@@ -242,6 +255,12 @@ function render() {
   $("tB").textContent = `${caught} von ${ns} Spionen gefasst`; $("tS").textContent = `${lost} von ${maxL} Steinen zerstört`;
   $("mB").style.width = (caught / ns * 100) + "%"; $("mS").style.width = (lost / maxL * 100) + "%";
   if (p.text !== undefined && p.text !== (prev && prev.text) && p.text) $("cap").textContent = p.text;
+  // Ecke: Sabotierte (heute) und Verhaftete
+  { const sab = Object.keys(S.fam).filter(id => S.fam[id].sab === p.round && S.fam[id].st !== "haft" && !def.night && p.phase !== "morgen").map(id => esc(fname(S.fam[id])));
+    const haft = Object.keys(S.fam).filter(id => S.fam[id].st === "haft").map(id => esc(fname(S.fam[id])));
+    $("ecke").innerHTML = (sab.length ? `<div><b>Sabotiert heute:</b> ${sab.join(", ")}</div>` : "") + (haft.length ? `<div><b>Im Gefängnis:</b> ${haft.join(", ")}</div>` : "");
+    $("ecke").classList.toggle("on", !!(sab.length || haft.length) && p.phase !== "lobby"); }
+  bankDraw(p);
   // Abstimmungsergebnis
   const showT = p.vote === "handy" && p.phase === "ergebnis" && !p.reveal;
   $("tally").classList.toggle("on", showT);
@@ -251,8 +270,24 @@ function render() {
     $("tally").innerHTML = top.length ? top.map(([z, c]) => `<div class="tb"><span>${esc(fname(S.fam[z]))}</span><div class="bar" style="width:${c / mx * 100}%"></div><span>${c}</span></div>`).join("") : `<div class="tb"><span>Keine Stimmen</span></div>`;
   }
 }
+// Anklagebank: angeklagte Familien groß, beim Gericht mit 30-Sekunden-Uhr je Familie
+function bankDraw(p) {
+  const bank = (p.bank || []).filter(id => S.fam[id]);
+  const zeig = ["anklage", "verteidigung", "abstimmung", "ergebnis"].includes(p.phase) && bank.length && !p.reveal && !(p.lied && p.lied.on);
+  $("bank").classList.toggle("on", !!zeig);
+  if (!zeig) return;
+  const el = p.phase === "verteidigung" && p.startAt ? (DB.now() - p.startAt) / 1000 : -1, k = el < 0 ? -1 : Math.floor(el / 30);
+  const st = {}; if (p.phase === "ergebnis" || p.phase === "abstimmung") { if (p.vote === "handy") Object.values(S.votes[p.round] || {}).forEach(z => st[z] = (st[z] || 0) + 1); else Object.assign(st, p.zaehl || {}); }
+  $("bank").innerHTML = bank.map((id, j) => {
+    const r = S.roles[id] || {}, jetzt = k === j, fertig = k > j;
+    const uhr = jetzt ? `<div class="uhr">${Math.max(0, Math.ceil(30 - (el - j * 30)))}</div>` : "";
+    const zahl = p.phase === "ergebnis" && st[id] != null ? `<div class="st">${st[id]} Stimmen</div>` : "";
+    return `<div class="ak ${jetzt ? "jetzt" : ""} ${fertig ? "fertig" : ""}"><div class="bu">${String.fromCharCode(65 + j)}</div><h3>${esc(fname(S.fam[id]))}</h3><div>${esc(r.beruf || "")}</div>${uhr}${zahl}</div>`;
+  }).join("");
+}
 setInterval(() => {
   const p = S.pub; if (!p) return;
+  if (p.phase === "verteidigung") { bankDraw(p); const el = (DB.now() - p.startAt) / 1000, k = Math.floor(el / 30); if (ready && k !== S.lastBankK && k < (p.bank || []).length && k >= 0) { S.lastBankK = k; if (k > 0) K.gong(); } }
   const T = $("timer"), l = left(p);
   T.classList.toggle("on", !!p.dur && p.phase !== "lobby");
   T.textContent = mmss(l); T.classList.toggle("low", l <= 10);
@@ -279,8 +314,8 @@ async function onPhase(p) {
   if (ph === "rollen") return seq(["01"]);
   if (ph === "schlaf") { localGone.clear(); K.ambience("nacht"); K.gong(); return seq([1200, "02"]); }
   if (ph === "spione") { const ok = await seq([p.round === 1 ? "03" : "04", vorne ? "06" : "05"].concat(M.spyInfo(p).frei === 1 ? ["37"] : []).concat(p.sabmode === "koerper" ? ["36"] : [], [clearCap])); return; }
-  if (ph === "prophet") return seq(["07", 10000, "08", clearCap]);
-  if (ph === "waechter") return seq(["09", 1200, () => K.wecker(), 3400, "10", clearCap]);
+  if (ph === "waechter") return seq(["07", 10000, () => K.wecker(), 3400, "10", clearCap]);
+  if (ph === "prophet") return seq(["11", 1500, "08", clearCap]);
   if (ph === "morgen") return morning(p);
   if (ph === "hinweis") { K.gong(); return seq([800, "19", (p.hint || "")]); }
   if (ph === "markt") { K.schofar(); await sleep(5800); K.ambience("markt"); return seq(["20"]); }
@@ -292,7 +327,7 @@ async function onPhase(p) {
 async function morning(p) {
   const m = p.morning || { fallen: [], sab: [] };
   holdFall = (m.fallen || []).slice();
-  const ok = await seq(["11", 800, () => { document.body.classList.remove("nacht"); K.ambience(null); K.schofar(); }, 6000, () => { K.chime(); setTimeout(() => K.hahn(), 900); }, 1800, "12", 600, "13", () => K.drum(2.5), 2900]);
+  const ok = await seq(["09", 800, () => { document.body.classList.remove("nacht"); K.ambience(null); K.schofar(); }, 6000, () => { K.chime(); setTimeout(() => K.hahn(), 900); }, 1800, "12", 600, "13", () => K.drum(2.5), 2900]);
   const fallNow = holdFall.slice(); holdFall = [];
   for (const i of fallNow) { if (shown && shown[i]) { MAUER.fall(i); K.thud(); shown[i] = 0; render(); await sleep(650); } }
   localGone.clear();

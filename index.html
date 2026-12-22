@@ -35,6 +35,8 @@ body.nacht .card{background:#141a36;border-color:#2a3360}
 .banner{background:var(--red);color:#fff;border-radius:12px;padding:12px 14px;font-weight:700}
 .ans{font:800 30px Cinzel,serif;text-align:center;padding:14px;border-radius:14px}
 .ans.spy{background:var(--red);color:#fff}.ans.ok{background:#3a8a4a;color:#fff}
+.blink{animation:bl 1s infinite;font-size:20px}@keyframes bl{50%{opacity:.35}}
+.haft{text-align:center}.gitter{height:120px;margin:-4px -4px 12px;border-radius:12px;background:repeating-linear-gradient(90deg,#2a2a2a 0 10px,transparent 10px 34px),linear-gradient(#3b2a1c,#1c140d)}
 .lied .zeile{font:800 26px/1.25 Cinzel,serif;margin-top:8px}
 .lied .zeile.gross{font-size:38px}
 .lied.jetzt{background:#1f6b35;border-color:#4fd27a}
@@ -147,7 +149,6 @@ function geheim() {
   let h = `<div class="geheim" id="cov" style="--rc:${R.farbe}"><div class="small mut">${T("Geheim · tippe zum Verdecken")}</div><div class="rt">${R.name}${ru() ? `<span class="ru">${esc(RU.rollen[r.role][0])}</span>` : ""}</div><p>${esc(R.text)}${ru() ? `<span class="ru">${esc(RU.rollen[r.role][1])}</span>` : ""}</p>`;
   if (r.role === "spion" && r.mates && r.mates.length) h += `<div class="hint">${T1("Eure Mit-Spione:")} <b>${r.mates.map(esc).join(", ")}</b></div>`;
   if (r.role === "spion") h += `<div class="hint">${T1("Euer Geheim-Code für vorne:")} <b>${esc(r.code)}</b></div>`;
-  if (r.zeuge && S.fam[r.zeuge]) h += `<div class="hint">${T1("Augenzeugen-Hinweis: Ihr wisst sicher, diese Familie ist kein Spion:")} <b>${esc(fname(S.fam[r.zeuge]))}</b></div>`;
   if (r.vis) h += `<div class="hint">${T1("Eure Visionen:")}<br>${Object.entries(r.vis).map(([n, v]) => `Nacht ${n}: ${esc(v.name)} ist <b>${v.spy ? "SPION" : "ehrlich"}</b>`).join("<br>")}</div>`;
   return h + `</div>`;
 }
@@ -160,34 +161,42 @@ function nachtView() {
   const t = `<div class="timer">${mmss(left(p))}</div>`;
   const sleep = (msg) => `<div class="card nachtbox"><div class="mond"></div><h2>${T("Es ist Nacht")}</h2><p>${T(msg || "Legt das Handy hin und schließt die Augen.")}</p>${t}</div>`;
   if (f.st === "haft") return sleep("Ihr seid im Gefängnis. Schlaft gut.");
-  const blocked = f.sab === p.round - 1 && (r.role === "prophet" || r.role === "waechter");
+  const blocked = r.block === p.round;
   if (p.phase === "spione" && r.role === "spion") {
     const a = S.act;
     const si = M.spyInfo(p), allein = si.frei === 1;
     let h = `<div class="card"><h2>${T("Spione, ihr seid dran")}</h2><p>${allein ? T("Ihr seid die letzten Spione! Heute dürft ihr Steine zerstören UND eine Familie sabotieren.") : T("Wählt eins: Steine zerstören oder eine Familie sabotieren.")}</p><p class="small mut">${T1("Steine pro Nacht:")} <b>${si.pro}</b></p>${t}`;
     if (a) h += `<div class="ans ok" style="margin:10px 0">✓ ${T("Erledigt! Eure Aktion ist gespeichert.")}</div>`;
     if (a) h += `<div class="hint">${T1("Gewählt:")} <b>${[a.s && a.t !== "sab" ? a.s.length + " ✕" : "", a.t !== "steine" ? (a.koerper ? "👆" : a.z && S.fam[a.z] ? esc(fname(S.fam[a.z])) : "") : ""].filter(Boolean).join(" + ")}</b>. ${T1("Ihr könnt es ändern, bis die Zeit um ist.")}</div>`;
-    h += `<div class="row" style="margin-top:10px"><button id="mS" class="${ui.mode === "steine" ? "" : "sec"}">${T1("Steine zerstören")}</button><button id="mF" class="${ui.mode === "sab" ? "" : "sec"}">${T1("Familie sabotieren")}</button></div></div>`;
+    const sabWeg = !allein && r.sabZu && r.sabZu.r === p.round && r.sabZu.fid !== me.fid;
+    if (sabWeg && ui.mode === "sab") ui.mode = "steine";
+    const offen = (ui.mode === "steine" && ui.sel.length && p.variant !== "tablet") || (ui.mode === "sab" && ui.sabSel);
+    if (offen) h += `<div class="ans spy blink" style="margin:10px 0">${T("Noch nicht bestätigt! Drückt unten auf den roten Knopf.")}</div>`;
+    h += `<div class="row" style="margin-top:10px"><button id="mS" class="${ui.mode === "steine" ? "" : "sec"}">${T1("Steine zerstören")}</button>${sabWeg ? "" : `<button id="mF" class="${ui.mode === "sab" ? "" : "sec"}">${T1("Familie sabotieren")}</button>`}</div>${sabWeg ? `<p class="small mut">${T("Die Sabotage für heute Nacht hat schon ein anderer Spion gewählt. Ihr könnt Steine zerstören.")}</p>` : ""}</div>`;
     if (ui.mode === "steine" && p.variant === "tablet") h += `<div class="card"><p>${T("Steht leise auf, geht nach vorne und tippt eure Steine direkt an der Leinwand an. Dann leise zurück auf euren Platz.")}</p></div>`;
     else if (ui.mode === "steine") h += `<div class="card"><p>${T("Tippt die Steine an.")} (${M.spyInfo(p).pro})</p><div class="picker" id="pk"></div><button class="wide red" id="sendS" style="margin-top:10px">${T1("Diese Steine zerstören")}</button></div>`;
     if (ui.mode === "sab" && p.sabmode === "koerper") h += `<div class="card"><p>${T("Geht leise zu der Familie, die ihr sabotieren wollt, und tippt beide sanft auf die Schulter. Dann leise zurück auf euren Platz.")}</p><button class="wide red" id="sendK">${T1("Ja, wir sabotieren durch Antippen")}</button></div>`;
-    else if (ui.mode === "sab") h += `<div class="card"><p>${T("Welche Familie sabotiert ihr? Sie darf morgen nicht abstimmen. Ist es der Prophet oder ein Wächter, verliert er seine nächste Nacht.")}</p>${famList([me.fid, ...Object.keys(S.fam).filter(id => (r.mates || []).includes(fname(S.fam[id])))], ui.sabSel || (a && a.t === "sab" ? a.z : null))}${ui.sabSel ? `<button class="wide red" id="sendF" style="margin-top:10px">${T1("Diese Familie sabotieren – bestätigen")}</button>` : ""}</div>`;
+    else if (ui.mode === "sab") h += `<div class="card"><p>${T("Welche Familie sabotiert ihr? Sie darf morgen nicht abstimmen. Ist es der Prophet oder ein Wächter und schützt ihn niemand, kann er in dieser Nacht nichts tun. Ihr dürft auch euch selbst sabotieren.")}</p>${famList([], ui.sabSel || (a && a.t === "sab" ? a.z : null))}${ui.sabSel ? `<button class="wide red" id="sendF" style="margin-top:10px">${T1("Diese Familie sabotieren – bestätigen")}</button>` : ""}</div>`;
     return h;
   }
   if (p.phase === "prophet" && r.role === "prophet") {
-    if (blocked) return sleep("Ihr wurdet sabotiert. Heute Nacht seht ihr nichts. Augen zu.");
+    if (blocked) return sleep("Ihr wurdet heute Nacht sabotiert. Ihr bekommt keine Offenbarung. Augen zu.");
     const a = S.act, v = r.vis && r.vis[p.round];
     if (v) return `<div class="card"><h2>${T("Eure Vision")}</h2><div class="ans ${v.spy ? "spy" : "ok"}">${esc(v.name)}<br>${T(v.spy ? "ist ein SPION" : "ist ehrlich")}</div><p class="mut" style="text-align:center">${T("Merkt es euch und schließt die Augen.")}</p>${t}</div>`;
     if (a) return `<div class="card nachtbox"><h2>${T("Gott zeigt es euch …")}</h2>${t}</div>`;
     return `<div class="card"><h2>${T("Prophet, wach auf")}</h2><p>${T("Über welche Familie wollt ihr die Wahrheit wissen?")}</p>${t}</div><div class="card">${famList([me.fid], null)}</div>`;
   }
   if (p.phase === "waechter" && r.role === "waechter") {
-    if (blocked) return sleep("Ihr wurdet sabotiert. Heute Nacht könnt ihr nicht wachen. Augen zu.");
+    if (blocked) return sleep("Ihr wurdet heute Nacht sabotiert. Ihr könnt nicht wachen. Augen zu.");
     const last = S.lastGuard, a = S.act;
     return `<div class="card"><h2>${T("Wächter, wacht auf!")}</h2><p>${T("Schaut euch um: Steht noch jemand? Dann wählt eine Familie, die ihr heute beschützt und heilt.")}${last ? " " + T("Nicht dieselbe wie letzte Nacht.") : ""}</p>${t}
       ${a ? `<div class="hint">${T1("Gewählt:")} <b>${esc(fname(S.fam[a.z]))}</b>. ${T1("Ihr könnt es ändern, bis die Zeit um ist.")}</div>` : ""}</div><div class="card">${famList(last ? [last] : [], a ? a.z : null)}</div>`;
   }
   return sleep();
+}
+function haftView(r) {
+  if (r.role === "spion") return `<div class="card haft"><div class="gitter"></div><h2>${T("Ihr sitzt im Gefängnis.")}</h2><p>${T("Ihr wart Spione. Sanballats Plan ist für euch gescheitert. Ihr dürft nicht mehr mitspielen und nichts verraten.")}</p></div>`;
+  return `<div class="card haft"><div class="gitter"></div><h2>${T("Ihr wurdet unschuldig verhaftet.")}</h2><p>${T("Das ist traurig, aber ihr wart treue Bauleute. Bleibt still sitzen und betet für Jerusalem. Ihr dürft nicht mehr abstimmen.")}</p></div>`;
 }
 function tagBanner() {
   const f = S.fam[me.fid] || {}, p = S.pub;
@@ -213,8 +222,18 @@ function bauView() {
 function voteView() {
   const p = S.pub, f = S.fam[me.fid] || {};
   if (p.phase !== "abstimmung" || p.vote !== "handy" || f.st === "haft" || f.sab === p.round || !S.role) return "";
+  const bank = (p.bank || []).filter(id => S.fam[id]);
+  const liste = bank.length ? `<div class="list">${bank.filter(id => id !== me.fid).map(id => `<button data-f="${id}" class="${S.vote === id ? "sel" : ""}">${esc(fname(S.fam[id]))}</button>`).join("")}</div>` : famList([me.fid], S.vote);
   return `<div class="card"><h2>${T("Abstimmung")}</h2><p>${T("Wen haltet ihr für Spione? Eine Stimme pro Familie.")}</p>
-    ${S.vote ? `<div class="hint">${T1("Eure Stimme:")} <b>${esc(fname(S.fam[S.vote]))}</b>. ${T1("Ihr könnt es ändern, bis die Zeit um ist.")}</div>` : ""}</div><div class="card">${famList([me.fid], S.vote)}</div>`;
+    ${S.vote ? `<div class="hint">${T1("Eure Stimme:")} <b>${esc(fname(S.fam[S.vote]))}</b>. ${T1("Ihr könnt es ändern, bis die Zeit um ist.")}</div>` : ""}</div><div class="card">${liste}</div>`;
+}
+function bankView() {
+  const p = S.pub, bank = (p.bank || []).filter(id => S.fam[id]);
+  if (!["anklage", "verteidigung", "abstimmung"].includes(p.phase) || !bank.length) return "";
+  const ich = bank.includes(me.fid);
+  let jetzt = "";
+  if (p.phase === "verteidigung") { const k = Math.floor((DB.now() - p.startAt) / 30000); if (bank[k]) jetzt = bank[k] === me.fid ? `<div class="ans spy">${T("JETZT verteidigt ihr euch! 30 Sekunden.")}</div>` : `<p>${T1("Jetzt verteidigt sich:")} <b>${esc(fname(S.fam[bank[k]]))}</b></p>`; }
+  return `<div class="card"><h3>${T("Anklagebank")}</h3><p>${bank.map(id => `<b>${esc(fname(S.fam[id]))}</b>`).join(", ")}</p>${ich && !jetzt ? `<div class="hint">${T("Ihr seid angeklagt! Beim Gericht habt ihr 30 Sekunden, um euch zu verteidigen.")}</div>` : ""}${jetzt}</div>`;
 }
 function endView() {
   const o = S.pub.over;
@@ -243,11 +262,13 @@ function render() {
   subRoundData();
   let h = "";
   document.body.classList.remove("liedJetzt");
+  const fh = S.fam[me.fid] || {};
   if (p.lied && p.lied.on) h = liedView(p.lied);
+  else if (fh.st === "haft" && !p.over && p.phase !== "ende") h = haftView(S.role || {});
   else if (PH[p.phase].night && p.rolesOut) h = nachtView();
   else if (p.over || p.phase === "ende") h = endView() + `<div class="tabs"><button data-t="ausweis" class="${tab === "ausweis" ? "on" : ""}">${T1("Ausweis")}</button><button data-t="geheim" class="${tab === "geheim" ? "on" : ""}">${T1("Geheime Rolle")}</button></div>` + (tab === "ausweis" ? ausweis() : geheim());
   else {
-    h = tagBanner() + voteView() + tippView() + bauView();
+    h = tagBanner() + bankView() + voteView() + tippView() + bauView();
     if (p.phase === "lobby" && p.modus === "einzeln") h += `<div class="card"><h2>${T("Du bist angemeldet!")}</h2><p>${T("Gleich geht es los. Schau dann wieder aufs Handy.")}</p></div>`;
     else if (p.phase === "lobby") h += `<div class="card"><h2>${T("Ihr seid angemeldet!")}</h2><p>${T("Gleich geht es los. Schaut dann wieder aufs Handy.")}</p><p class="small mut">${T("Euer Ehepartner möchte auch mitmachen? Er scannt den QR-Code, tippt auf euren Namen und gibt diesen Code ein:")}</p><div class="code">${esc(me.code)}</div></div>`;
     if (p.phase === "rollen") h += `<div class="card"><p>${T("Schaut euch eure geheime Rolle an. Zeigt sie niemandem. Den Ausweis dürft ihr allen zeigen.")}</p></div>`;
@@ -283,9 +304,9 @@ app.addEventListener("click", async e => {
     if (b.id === "tipp") { await DB.update(P("act/" + p.round + "/" + me.fid), { tipp: true }); return; }
     const allein = M.spyInfo(p).frei === 1, A0 = S.act || {};
     const spyAct = neu => {
-      if (!allein) return DB.set(P("act/" + p.round + "/" + me.fid), neu);
+      if (!allein) return DB.set(P("act/" + p.round + "/" + me.fid), Object.assign({ ts: A0.t === neu.t && A0.ts ? A0.ts : DB.now() }, neu));
       const m = { s: A0.t !== "sab" ? A0.s || null : null, z: A0.t !== "steine" ? A0.z || null : null, koerper: A0.t !== "steine" ? A0.koerper || null : null };
-      Object.assign(m, neu); m.t = m.s && (m.z || m.koerper) ? "beides" : neu.t;
+      Object.assign(m, neu); m.t = m.s && (m.z || m.koerper) ? "beides" : neu.t; m.ts = (A0 && A0.ts && (A0.z || A0.koerper)) ? A0.ts : DB.now();
       return DB.set(P("act/" + p.round + "/" + me.fid), m);
     };
     if (b.id === "sendK") { await spyAct({ t: "sab", koerper: true, z: null }); ui.mode = null; render(); return; }
@@ -306,11 +327,17 @@ app.addEventListener("keydown", e => { if (e.key === "Enter") { if (e.target.id 
 (async () => {
   if (DB.demo) $("demo").hidden = false;
   try { await DB.init(); } catch (e) { app.innerHTML = `<div class="card"><p class="err">Keine Verbindung. Bitte Internet prüfen und neu laden.</p></div>`; return; }
-  DB.on(P("pub"), v => { const nr = !S.pub || !v || S.pub.round !== v.round || S.pub.phase !== v.phase; S.pub = v; if (nr) { ui.mode = null; ui.sel = []; } render(); });
+  DB.on(P("pub"), v => { const nr = !S.pub || !v || S.pub.round !== v.round || S.pub.phase !== v.phase; S.pub = v; if (nr) { ui.mode = null; ui.sel = []; ui.sabSel = null; ui.autoSent = false; } render(); });
   DB.on(P("fam"), v => { S.fam = v || {}; S.famLoaded = true; render(); });
   subMine();
   setInterval(() => {
     const p = S.pub; if (p && p.dur && (PH[p.phase].night || p.phase === "abstimmung")) { const el = document.querySelector(".timer"); if (el) el.textContent = mmss(left(p)); }
+    if (p && p.phase === "verteidigung" && p.bank && p.bank.length) { const k = Math.floor((DB.now() - p.startAt) / 30000); if (k !== ui.bankK) { ui.bankK = k; render(); } }
+    // nicht bestätigte Auswahl der Spione zählt automatisch kurz vor Ablauf der Zeit
+    if (p && p.phase === "spione" && p.dur && left(p) <= 3 && S.role && S.role.role === "spion" && !ui.autoSent) {
+      const b = (ui.mode === "steine" && ui.sel.length && $("sendS")) || (ui.mode === "sab" && ui.sabSel && $("sendF"));
+      if (b) { ui.autoSent = true; b.click(); }
+    }
   }, 1000);
 })();
 }

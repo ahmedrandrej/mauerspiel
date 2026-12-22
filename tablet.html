@@ -84,9 +84,9 @@ app.addEventListener("click", async e => {
   if (b.id === "mS") { mode = "steine"; render(); return; }
   if (b.id === "mF") { mode = "sab"; render(); return; }
   if (b.id === "cancel") { reset(); render(); return; }
-  if (b.id === "sendK") { await DB.set(P("act/" + p.round + "/" + who), { t: "sab", koerper: true }); done("Jetzt leise antippen!"); return; }
+  if (b.id === "sendK") { await DB.set(P("act/" + p.round + "/" + who), { t: "sab", koerper: true, ts: Date.now() }); done("Jetzt leise antippen!"); return; }
   if (b.id === "sendS" && sel.length) { await DB.set(P("act/" + p.round + "/" + who), { t: "steine", s: sel.slice(0, M.spyInfo(S.pub).pro) }); done("Erledigt!"); return; }
-  if (b.dataset.f) { await DB.set(P("act/" + p.round + "/" + who), { t: "sab", z: b.dataset.f }); done("Erledigt!"); return; }
+  if (b.dataset.f) { await DB.set(P("act/" + p.round + "/" + who), { t: "sab", z: b.dataset.f, ts: Date.now() }); done("Erledigt!"); return; }
 });
 async function start(pw) {
   await M.ownerLogin(pw); localStorage.setItem(PWKEY, pw);
