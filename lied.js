@@ -10,5 +10,8 @@ window.LIED = {
     { t: "Christ ist erschienen, uns zu versühnen:" }, { t: "Freue, freue dich, o Christenheit!" },
     { t: "O du fröhliche, o du selige," }, { t: "gnadenbringende Weihnachtszeit!" },
     { t: "Himmlische Heere jauchzen dir Ehre:" }, { t: "Freue, freue dich, o Christenheit!", alle: true }
-  ]
+  ],
+  // Russische Fassung (gleich viele Zeilen, gleiche Reihenfolge). Wird genommen, wenn im Admin
+  // die Sprache „Russisch + Deutsch klein“ oder „nur Russisch“ gewählt ist. null = deutsch singen.
+  ru: null
 };

@@ -59,6 +59,8 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
         <p class="small mut">Sonderrollen bei <b id="nTeil">0</b> Teilnehmern <span id="rAuto"></span></p>
         <div class="row" id="rz"></div>
         </div>
+        <p class="small mut">Sprache auf der Leinwand und beim Lied</p>
+        <div class="row"><button class="sec" data-lang="de">Deutsch</button><button class="sec" data-lang="mix">Russisch + Deutsch klein</button><button class="sec" data-lang="ru">nur Russisch</button></div>
         <p class="small mut" id="fallInfo"></p>
         <p class="small mut">Steine zerstören die Spione</p>
         <div class="row"><button class="sec" data-var="handy">per Handy</button><button class="sec" data-var="tablet">vorne an der Leinwand</button></div>
@@ -126,6 +128,7 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
 <script src="config.js"></script>
 <script>if(window.MAUER_CONFIG.firebase){document.write('<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-auth-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-database-compat.js"><\/script>')}</script>
 <script src="fragen.js"></script>
+<script src="lwru.js"></script>
 <script src="core.js"></script>
 <script src="lied.js"></script>
 <script>
@@ -147,7 +150,8 @@ function render() {
   document.querySelectorAll("[data-vote]").forEach(b => b.classList.toggle("on", b.dataset.vote === p.vote));
   document.querySelectorAll("[data-sab]").forEach(b => b.classList.toggle("on", b.dataset.sab === (p.sabmode || "handy")));
   $("st").textContent = up(p.stones) + " Steine";
-  const ld = p.lied && p.lied.on, LZ = window.LIED.zeilen;
+  const ld = p.lied && p.lied.on, LDA = M.liedDaten(p), LZ = LDA.zeilen;
+  if (liedTaktSp !== LDA.sp) { liedTaktSp = LDA.sp; liedHatTakt = null; }
   $("liedCtl").hidden = !ld; $("liedEnd").hidden = !ld;
   $("liedStart").textContent = ld ? "Neu verteilen" : "1. Lied starten (Text verteilen)";
   $("liedPlay").hidden = !ld || !!p.lied.play;
@@ -163,6 +167,7 @@ function render() {
   $("bots").hidden = !!p.rolesOut;
   $("vorStart").hidden = !!p.rolesOut;
   document.querySelectorAll("[data-mod]").forEach(b => b.classList.toggle("on", b.dataset.mod === (p.modus || "paar")));
+  document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("on", b.dataset.lang === (p.lang || "de")));
   const NT = Object.keys(S.fam).length, RZ = M.rollenFor(p, NT), RA = M.autoRollen(NT);
   $("nTeil").textContent = NT;
   $("rAuto").textContent = "(automatisch)";
@@ -222,6 +227,7 @@ $("stopT").onclick = act(() => M.stopTime());
 document.querySelectorAll("[data-var]").forEach(b => b.onclick = act(() => pubSet({ variant: b.dataset.var })));
 document.querySelectorAll("[data-vote]").forEach(b => b.onclick = act(() => pubSet({ vote: b.dataset.vote })));
 document.querySelectorAll("[data-mod]").forEach(b => b.onclick = act(() => pubSet({ modus: b.dataset.mod })));
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => pubSet({ lang: b.dataset.lang }));
 document.querySelectorAll("[data-sab]").forEach(b => b.onclick = act(() => pubSet({ sabmode: b.dataset.sab })));
 $("jgo").onclick = act(() => M.go($("jump").value));
 const avSet = patch => pubSet({ av: Object.assign({ voice: true, sound: true, vol: 0.9 }, S.pub.av, patch) });
@@ -235,7 +241,7 @@ $("liedEnd").onclick = act(async () => { await M.liedEnd(); liedTaktCheck(); });
 $("liedNext").onclick = act(() => M.liedGo(((S.pub.lied && S.pub.lied.i) ?? -1) + 1, true));
 $("liedBack").onclick = act(() => M.liedGo(((S.pub.lied && S.pub.lied.i) ?? 0) - 1, true));
 $("liedAuto").onclick = act(() => M.liedAuto(!(S.pub.lied && S.pub.lied.auto)));
-var liedHatTakt = null; var liedTaktCheck = () => DB.get(P("priv/liedTakt")).then(t => { liedHatTakt = !!(t && t.length === window.LIED.zeilen.length); render(); });
+var liedHatTakt = null, liedTaktSp = null; var liedTaktCheck = () => { const LD = M.liedDaten(S.pub); return DB.get(P(LD.key)).then(t => { liedHatTakt = !!(t && t.length === LD.zeilen.length); render(); }); };
 $("rz").addEventListener("click", e => { const b = e.target.closest("[data-rz]"); if (!b) return; const d = +b.dataset.rz, NT = Object.keys(S.fam).length;
   const cur = M.rollenFor(S.pub, NT).spion; pubSet({ rz: d === 0 ? null : { spion: Math.max(1, Math.min(NT || 1, cur + d)) } }).then(render); });
 var zaehlR = null, zaehlT = null;

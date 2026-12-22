@@ -63,6 +63,7 @@ body.liedJetzt{background:#123d20}
 <script src="config.js"></script>
 <script>if(window.MAUER_CONFIG.firebase){document.write('<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-auth-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-database-compat.js"><\/script>')}</script>
 <script src="fragen.js"></script>
+<script src="lwru.js"></script>
 <script src="core.js"></script>
 <script src="ru.js"></script>
 <script src="lied.js"></script>
@@ -243,7 +244,7 @@ function endView() {
 }
 
 function liedView(l) {
-  const L = LIED.zeilen, mine = (l.z && l.z[me.fid]) || [], i = l.i;
+  const L = M.liedDaten(S.pub).zeilen, mine = (l.z && l.z[me.fid]) || [], i = l.i;
   const dran = k => k >= 0 && k < L.length && (L[k].alle || mine.includes(k));
   const eigene = `<div class="card lied"><h3>${T("Eure Zeile:")}</h3>${mine.map(k => `<div class="zeile">${esc(L[k].t)}</div>`).join("")}<p class="small mut">${T("Die allerletzte Zeile singen alle zusammen.")}</p></div>`;
   if (i >= L.length) return `<div class="card"><h2>${T("Wunderbar gesungen!")}</h2></div>`;

@@ -147,10 +147,11 @@ const gruppeVon = b => Object.values(GRUPPE).find(g => g.b.includes(b));
 async function hinweisFor(round) {
   const [roles, fam] = await Promise.all([DB.get(P("roles")), DB.get(P("fam"))]);
   const frei = freieSpione(roles, fam).sort((a, b) => ((fam[a] && fam[a].n) || 99) - ((fam[b] && fam[b].n) || 99));
-  if (!frei.length) return "Heute gibt es keinen Hinweis.";
+  const R = window.LWRU || { gruppe: {}, spur: {}, hint: {} }, H = R.hint || {};
+  if (!frei.length) return { de: "Heute gibt es keinen Hinweis.", ru: "Сегодня подсказки нет." };
   const id = frei[(round - 1) % frei.length], b = roles[id].beruf, g = gruppeVon(b);
-  if (round <= 2 && g) return `Spur der Spione: ${g.t}`;
-  return `Rätsel des Tages: Am Tor fand man eine Spur der Spione. ${spur(b, false)} Welcher Beruf passt dazu?`;
+  if (round <= 2 && g) { const k = Object.keys(GRUPPE).find(x => GRUPPE[x] === g); return { de: `Spur der Spione: ${g.t}`, ru: R.gruppe[k] ? `${H.spur} ${R.gruppe[k]}` : "" }; }
+  return { de: `Rätsel des Tages: Am Tor fand man eine Spur der Spione. ${spur(b, false)} Welcher Beruf passt dazu?`, ru: R.spur[b] ? `${H.raetsel} ${R.spur[b]} ${H.frage}` : "" };
 }
 const ROLLEN = {
   spion: { name: "Spione", farbe: "#d8342c", text: "Ihr seid Spione von Sanballat. Niemand darf es wissen. In jeder Nacht wählt ihr: entweder Steine der Mauer zerstören oder eine Familie sabotieren (pro Nacht nur eine Sabotage für alle Spione zusammen, ihr dürft auch euch selbst sabotieren, um unverdächtig zu wirken). Am Tag tut ihr so, als wärt ihr Bauleute. Euer Ausweis ist echt, ihr dürft ihn zeigen. Ihr gewinnt, wenn die Mauer fällt." },
@@ -326,7 +327,7 @@ async function go(phase, expectSeq) {
   let sabUpd = null;
   if (phase === "morgen") { const rn = await resolveNight(round, pub0); sabUpd = rn.sabUpd; delete rn.sabUpd; Object.assign(pre, rn); }
   if (phase === "schlaf" || phase === "spione") { const [rr, ff] = await Promise.all([DB.get(P("roles")), DB.get(P("fam"))]); const fr = freieSpione(rr, ff).length; pre.spy = { frei: fr, pro: steinePro(fr) }; }
-  if (phase === "hinweis") pre.hint = await hinweisFor(round);
+  if (phase === "hinweis") { const h = await hinweisFor(round); pre.hint = h.de; pre.hintRu = h.ru || null; }
   if (phase === "waechter" || phase === "prophet") await nachtBlock(phase, round);
   const def = PH[phase];
   const res = await DB.tx(P("pub"), p => {
@@ -335,7 +336,7 @@ async function go(phase, expectSeq) {
     p.dur = def.dur ? C.zeiten[def.dur] + (ANSAGE[phase] || 0) + (phase === "spione" && p.variant === "tablet" ? 30 : 0) : 0;
     if (phase === "verteidigung") p.dur = Math.max(1, (p.bank || []).length) * VERTEIDIGUNG + 5;
     if (phase === "anklage") { p.bank = []; p.zaehl = null; }
-    if (phase === "schlaf") { p.reveal = null; p.morning = null; p.hint = null; }
+    if (phase === "schlaf") { p.reveal = null; p.morning = null; p.hint = null; p.hintRu = null; }
     Object.assign(p, pre);
     return p;
   });
@@ -423,54 +424,67 @@ async function removeBots() {
   await DB.update(P(), upd);
 }
 /* ================= Lied-Spiel ================= */
+// Russische Fassung (LIED.ru), wenn der Admin die Leinwand auf Russisch oder gemischt stellt.
+// Die Sprache wird beim Start des Lieds festgelegt (lied.sp).
+function liedDaten(p) {
+  const l = (p && p.lied) || {}, ru = window.LIED.ru;
+  const sp = l.sp || (p && p.lang && p.lang !== "de" ? "ru" : "de");
+  if (sp === "ru" && ru && ru.zeilen && ru.zeilen.length) return { sp: "ru", titel: ru.titel, zeilen: ru.zeilen, video: ru.video || "", key: "priv/liedTaktRu" };
+  return { sp: "de", titel: window.LIED.titel, zeilen: window.LIED.zeilen, video: window.LIED.video, key: "priv/liedTakt" };
+}
+const liedVon = async () => liedDaten({ lied: (await DB.get(P("pub/lied"))) || {}, lang: await DB.get(P("pub/lang")) });
 async function liedStart() {
   const fam = (await DB.get(P("fam"))) || {};
   const ids = Object.keys(fam).filter(id => fam[id].st !== "haft");
-  const L = window.LIED.zeilen, frei = L.map((z, i) => i).filter(i => !L[i].alle);
+  const LD = liedDaten({ lang: await DB.get(P("pub/lang")) });
+  const L = LD.zeilen, frei = L.map((z, i) => i).filter(i => !L[i].alle);
   const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const f = mix(ids), z = {};
   // jede Zeile bekommt mindestens eine Familie, jede Familie mindestens eine Zeile
   const n = Math.max(f.length, frei.length);
   for (let k = 0; k < n && f.length; k++) { const id = f[k % f.length], i = frei[k % frei.length]; (z[id] = z[id] || []).includes(i) || z[id].push(i); }
   Object.values(z).forEach(a => a.sort((x, y) => x - y));
-  await DB.update(P("pub"), { lied: { on: true, i: -1, play: false, z, t: DB.now() } });
+  await DB.update(P("pub"), { lied: { on: true, i: -1, play: false, z, t: DB.now(), sp: LD.sp } });
 }
 async function liedGo(i, vonHand) {
-  i = Math.max(-1, Math.min(window.LIED.zeilen.length, i));
+  const LD = await liedVon();
+  i = Math.max(-1, Math.min(LD.zeilen.length, i));
   const upd = { i };
   if (vonHand) {
     const l = (await DB.get(P("pub/lied"))) || {};
     // von Hand mittippen = Takt lernen (nur vorwärts, Musik läuft, Automatik aus)
-    if (l.play && !l.auto && l.t0 && i === (l.i ?? -1) + 1 && i < window.LIED.zeilen.length) upd["neu/" + i] = DB.now() - l.t0;
+    if (l.play && !l.auto && l.t0 && i === (l.i ?? -1) + 1 && i < LD.zeilen.length) upd["neu/" + i] = DB.now() - l.t0;
     if (i < (l.i ?? -1)) upd.auto = false;
   }
   await DB.update(P("pub/lied"), upd);
 }
 async function liedAuto(an) { await DB.update(P("pub/lied"), { auto: !!an }); }
 async function liedPlay() {
-  const takt = await DB.get(P("priv/liedTakt"));
-  await DB.update(P("pub/lied"), { play: true, t0: DB.now(), i: -1, neu: null, auto: !!(takt && takt.length === window.LIED.zeilen.length) });
+  const LD = await liedVon(), takt = await DB.get(P(LD.key));
+  await DB.update(P("pub/lied"), { play: true, t0: DB.now(), i: -1, neu: null, auto: !!(takt && takt.length === LD.zeilen.length) });
 }
 async function liedEnd() {
   const l = await DB.get(P("pub/lied"));
-  const n = window.LIED.zeilen.length, neu = l && l.neu;
-  if (neu && Array.from({ length: n }, (_, k) => neu[k]).every(v => typeof v === "number")) await DB.set(P("priv/liedTakt"), Array.from({ length: n }, (_, k) => neu[k]));
+  const LD = liedDaten({ lied: l || {} }), n = LD.zeilen.length, neu = l && l.neu;
+  if (neu && Array.from({ length: n }, (_, k) => neu[k]).every(v => typeof v === "number")) await DB.set(P(LD.key), Array.from({ length: n }, (_, k) => neu[k]));
   await DB.set(P("pub/lied"), null);
 }
 // läuft auf der Leinwand: Zeilen im gelernten Takt weiterschalten
-let liedTakt = null, liedBusy = false;
+let liedTakt = null, liedTaktSp = null, liedBusy = false;
 function liedTick(pub) {
   const l = pub && pub.lied;
   if (!l || !l.on || !l.play || !l.auto || !l.t0 || liedBusy) return;
-  if (!liedTakt) { liedBusy = true; DB.get(P("priv/liedTakt")).then(t => { liedTakt = t || []; liedBusy = false; }); return; }
+  const LD = liedDaten(pub);
+  if (!liedTakt || liedTaktSp !== LD.sp) { liedBusy = true; liedTaktSp = LD.sp; DB.get(P(LD.key)).then(t => { liedTakt = t || []; liedBusy = false; }); return; }
   const dt = DB.now() - l.t0; let k = -1;
   liedTakt.forEach((t, j) => { if (dt >= t) k = j; });
   if (k > (l.i ?? -1)) { liedBusy = true; DB.update(P("pub/lied"), { i: k }).finally(() => { liedBusy = false; }); }
 }
 
 async function resetGame() {
-  const takt = await DB.get(P("priv/liedTakt")); // gelernter Lied-Takt bleibt erhalten
-  await DB.update(P(), { pub: fresh(), fam: null, famcode: null, famdev: null, roles: null, priv: takt ? { liedTakt: takt } : null, act: null, votes: null });
+  const takt = await DB.get(P("priv/liedTakt")), taktRu = await DB.get(P("priv/liedTaktRu")); // gelernter Lied-Takt bleibt erhalten
+  const lang = await DB.get(P("pub/lang"));
+  await DB.update(P(), { pub: Object.assign(fresh(), lang ? { lang } : {}), fam: null, famcode: null, famdev: null, roles: null, priv: takt || taktRu ? { liedTakt: takt || null, liedTaktRu: taktRu || null } : null, act: null, votes: null });
 }
 
 /* Autopilot: läuft auf Leinwand und Admin. Schaltet getaktete Phasen weiter,
@@ -570,5 +584,5 @@ function stonePicker(el, stones, max, picked, onChange) {
 }
 
 window.M = { C, GAME, P, DB, BERUFE, ROLLEN, SABO_TEXT, PH, TORE, $, esc, shuffle, rid, up, fname, left, mmss, fresh,
-  ownerLogin, deal, frageFor, darfBauen, autoRollen, rollenFor, zerstoerbar, faellt, steinePro, spyInfo, freieSpione, changeRole, go, next, arrest, resetGame, addTime, stopTime, addBots, removeBots, autopilot, stonePicker, liedStart, liedGo, liedPlay, liedEnd, liedAuto, liedTick, liedTaktReset: () => { liedTakt = null; } };
+  ownerLogin, deal, frageFor, darfBauen, autoRollen, rollenFor, zerstoerbar, faellt, steinePro, spyInfo, liedDaten, freieSpione, changeRole, go, next, arrest, resetGame, addTime, stopTime, addBots, removeBots, autopilot, stonePicker, liedStart, liedGo, liedPlay, liedEnd, liedAuto, liedTick, liedTaktReset: () => { liedTakt = null; } };
 })();

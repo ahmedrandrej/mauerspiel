@@ -38,6 +38,7 @@ body.markt #wall{opacity:0}
 #title h1{font-size:6vh;margin:0}
 #title div{font-size:2.6vh;font-weight:700;color:var(--gold)}
 #cap{left:8vw;right:8vw;bottom:24vh;text-align:center;font:700 4.4vh/1.25 "Source Sans 3",sans-serif}
+#cap:not(:empty){background:#0d0805d9;border-radius:1.8vh;padding:1.6vh 2.4vw;box-shadow:0 1vh 4vh #0008;color:#fff}
 #score{left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr auto 1fr;gap:2vw;align-items:center;padding:1.4vh 3vw;background:#120d0ae6;text-shadow:none}
 .side{display:flex;align-items:center;gap:1vw;font-size:2.4vh;font-weight:700}
 .side h3{font-size:3.4vh;margin:0}
@@ -50,6 +51,9 @@ body.markt #wall{opacity:0}
 /* große Einblendungen */
 .ov{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:4vh 5vw;background:#000b}
 .ov.on{display:grid}
+.lru{display:block;font-weight:800}
+.lde{display:block;font-size:.58em;font-weight:500;opacity:.82;margin-top:.35em;letter-spacing:0}
+#cap .lru{font-weight:800}
 #ecke{right:1.5vw;bottom:9vh;max-width:30vw;text-align:right;font:600 1.9vh/1.35 "Source Sans 3",sans-serif;background:#000a;border-radius:1vh;padding:.8vh 1vw;display:none}
 #ecke.on{display:block}#ecke b{color:var(--gold)}
 #bank{position:absolute;left:4vw;right:4vw;top:22vh;display:none;justify-content:center;gap:2vw;z-index:4}
@@ -127,14 +131,14 @@ body.tapping #stage{touch-action:manipulation}
   <div id="bank"></div>
   <div class="hud" id="ecke"></div>
   <div class="hud" id="score">
-    <div class="side l"><h3>Bauleute</h3><div class="meter"><i id="mB"></i></div><span id="tB"></span></div>
+    <div class="side l"><h3 id="hB">Bauleute</h3><div class="meter"><i id="mB"></i></div><span id="tB"></span></div>
     <div id="lead"></div>
-    <div class="side r"><span id="tS"></span><div class="meter"><i id="mS"></i></div><h3>Spione</h3></div>
+    <div class="side r"><span id="tS"></span><div class="meter"><i id="mS"></i></div><h3 id="hS">Spione</h3></div>
   </div>
   <div id="tapUI"></div>
   <div class="hud" id="bau"></div>
-  <div class="ov" id="lobby"><div class="in"><div id="qr"></div><div><h2 style="font-size:7vh">Scannt den Code!</h2><p style="margin:0" id="lobbyTxt">Mit der Handy-Kamera. Meldet euch als Ehepaar an.</p><div id="url"></div><div style="margin-top:2vh"><span id="jc">0</span> <span style="font-size:3vh;font-weight:700">angemeldet</span></div><div id="names"></div></div></div></div>
-  <div class="ov" id="morning"><div><h2>Es ist Morgen</h2><ul id="mlist"></ul></div></div>
+  <div class="ov" id="lobby"><div class="in"><div id="qr"></div><div><h2 style="font-size:7vh" id="scan">Scannt den Code!</h2><p style="margin:0" id="lobbyTxt">Mit der Handy-Kamera. Meldet euch als Ehepaar an.</p><div id="url"></div><div style="margin-top:2vh"><span id="jc">0</span> <span style="font-size:3vh;font-weight:700">angemeldet</span></div><div id="names"></div></div></div></div>
+  <div class="ov" id="morning"><div><h2 id="mhead">Es ist Morgen</h2><ul id="mlist"></ul></div></div>
   <div class="ov" id="reveal"><div class="card"><p id="rv1"></p><div class="big" id="rv2"></div><p id="rv3"></p></div></div>
   <div class="ov" id="lied"><div id="liedVid"></div><div id="liedBox"><h3 id="liedT"></h3><p id="liedPrev" class="lp"></p><h2 id="liedCur"></h2><p id="liedWer" class="lw"></p><p id="liedNext" class="lp"></p></div></div>
   <div class="ov" id="over"><div><h2 id="ovh"></h2><p id="ovp"></p></div></div>
@@ -150,6 +154,8 @@ body.tapping #stage{touch-action:manipulation}
 <script>if(window.MAUER_CONFIG.firebase){document.write('<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-auth-compat.js"><\/script><script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-database-compat.js"><\/script>')}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="fragen.js"></script>
+<script src="lwru.js"></script>
+<script src="ru.js"></script>
 <script src="core.js"></script>
 <script src="sound.js"></script>
 <script src="wall.js"></script>
@@ -191,9 +197,21 @@ function tts(t) {
     try { const u = new SpeechSynthesisUtterance(t); u.lang = "de-DE"; if (voice) u.voice = voice; u.rate = 0.93; u.onend = fin; u.onerror = fin; SS.speak(u); setTimeout(fin, est * 2 + 3000); } catch (e) { setTimeout(fin, est); }
   });
 }
+// Sprache der Leinwand (Admin): de, ru oder mix (Russisch groß, Deutsch klein darunter)
+const LANG = () => (S.pub && S.pub.lang) || "de";
+function L(de, ru) {
+  if (ru === undefined) ru = (window.LWRU && LWRU.t[de]) || "";
+  const m = LANG();
+  if (m === "de" || !ru) return esc(de);
+  if (m === "ru") return esc(ru);
+  return `<span class="lru">${esc(ru)}</span><span class="lde">${esc(de)}</span>`;
+}
+const beruf = b => { const r = window.RU && RU.berufe && RU.berufe[b]; return L(b || "", r ? r[0] : ""); };
+const LT = s => (LANG() !== "de" && window.LWRU && LWRU.t[s]) || s;   // nur eine Sprache, für kurze Wörter
 function say(item) {
-  const key = SPRUECHE[item] ? item : null, text = key ? SPRUECHE[key] : item;
-  $("cap").textContent = text;
+  const obj = item && typeof item === "object" ? item : null;
+  const key = !obj && SPRUECHE[item] ? item : null, text = obj ? obj.de : key ? SPRUECHE[key] : item;
+  $("cap").innerHTML = L(text, obj ? obj.ru : key ? (window.LWRU && LWRU.s[key]) || "" : undefined);
   if (key && REC[key] && voiceOn) {
     return new Promise(res => {
       const a = REC[key]; stopAudio(); curAudio = a;
@@ -230,7 +248,8 @@ function lobby() {
   $("url").textContent = url;
   const names = Object.values(S.fam).sort((a, b) => (a.t || 0) - (b.t || 0)).map(f => f.name);
   $("jc").textContent = names.length;
-  $("lobbyTxt").textContent = S.pub && S.pub.modus === "einzeln" ? "Mit der Handy-Kamera. Jeder meldet sich mit seinem Namen an." : "Mit der Handy-Kamera. Meldet euch als Ehepaar an.";
+  $("lobbyTxt").innerHTML = L(S.pub && S.pub.modus === "einzeln" ? "Mit der Handy-Kamera. Jeder meldet sich mit seinem Namen an." : "Mit der Handy-Kamera. Meldet euch als Ehepaar an.");
+  $("scan").innerHTML = L("Scannt den Code!");
   $("names").innerHTML = names.map(n => `<span>${esc(n)}</span>`).join("");
 }
 function render() {
@@ -239,12 +258,12 @@ function render() {
   document.body.classList.toggle("nacht", !!def.night);
   document.body.classList.toggle("markt", p.phase === "markt");
   document.body.classList.toggle("bauAn", !!C.bau.an);
-  $("ph").textContent = def.t || "";
-  $("round").textContent = p.phase === "lobby" ? "" : "Runde " + p.round;
+  $("ph").innerHTML = L(def.t || "");
+  $("round").textContent = p.phase === "lobby" ? "" : LT("Runde") + " " + p.round;
   const n = up(shown || p.stones);
   $("num").textContent = n;
   const FL = M.faellt(p);
-  $("sub").textContent = n > FL ? `Steine stehen · noch ${n - FL} bis zum Fall` : "Die Mauer ist gefallen";
+  $("sub").innerHTML = n > FL ? L(`Steine stehen · noch ${n - FL} bis zum Fall`, `камней стоит · ещё ${n - FL} до падения`) : L("Die Mauer ist gefallen");
   $("lobby").classList.toggle("on", p.phase === "lobby");
   const bb = p.bau && p.bau.r === p.round ? p.bau : { n: 0, s: 0 };
   $("bau").textContent = `Bau-Aufgabe: ${bb.n} richtige Antworten · ${bb.s} ${bb.s === 1 ? "Stein" : "Steine"} zurück`;
@@ -252,13 +271,15 @@ function render() {
   const spyIds = Object.keys(S.roles).filter(i => S.roles[i].role === "spion");
   const caught = spyIds.filter(i => S.fam[i] && S.fam[i].st === "haft").length, ns = spyIds.length || C.spione;
   const lost = Math.min(C.steine - up(p.stones), C.steine - FL), maxL = C.steine - FL;
-  $("tB").textContent = `${caught} von ${ns} Spionen gefasst`; $("tS").textContent = `${lost} von ${maxL} Steinen zerstört`;
+  const ein = LANG() === "de"; // unten in der Leiste nur eine Sprache
+  $("hB").textContent = ein ? "Bauleute" : "Строители"; $("hS").textContent = ein ? "Spione" : "Шпионы";
+  $("tB").textContent = ein ? `${caught} von ${ns} Spionen gefasst` : `поймано ${caught} из ${ns} шпионов`; $("tS").textContent = ein ? `${lost} von ${maxL} Steinen zerstört` : `разрушено ${lost} из ${maxL} камней`;
   $("mB").style.width = (caught / ns * 100) + "%"; $("mS").style.width = (lost / maxL * 100) + "%";
-  if (p.text !== undefined && p.text !== (prev && prev.text) && p.text) $("cap").textContent = p.text;
+  if (p.text !== undefined && p.text !== (prev && prev.text) && p.text) $("cap").innerHTML = L(p.text);
   // Ecke: Sabotierte (heute) und Verhaftete
   { const sab = Object.keys(S.fam).filter(id => S.fam[id].sab === p.round && S.fam[id].st !== "haft" && !def.night && p.phase !== "morgen").map(id => esc(fname(S.fam[id])));
     const haft = Object.keys(S.fam).filter(id => S.fam[id].st === "haft").map(id => esc(fname(S.fam[id])));
-    $("ecke").innerHTML = (sab.length ? `<div><b>Sabotiert heute:</b> ${sab.join(", ")}</div>` : "") + (haft.length ? `<div><b>Im Gefängnis:</b> ${haft.join(", ")}</div>` : "");
+    $("ecke").innerHTML = (sab.length ? `<div><b>${LT("Sabotiert heute:")}</b> ${sab.join(", ")}</div>` : "") + (haft.length ? `<div><b>${LT("Im Gefängnis:")}</b> ${haft.join(", ")}</div>` : "");
     $("ecke").classList.toggle("on", !!(sab.length || haft.length) && p.phase !== "lobby"); }
   bankDraw(p);
   // Abstimmungsergebnis
@@ -281,8 +302,8 @@ function bankDraw(p) {
   $("bank").innerHTML = bank.map((id, j) => {
     const r = S.roles[id] || {}, jetzt = k === j, fertig = k > j;
     const uhr = jetzt ? `<div class="uhr">${Math.max(0, Math.ceil(30 - (el - j * 30)))}</div>` : "";
-    const zahl = p.phase === "ergebnis" && st[id] != null ? `<div class="st">${st[id]} Stimmen</div>` : "";
-    return `<div class="ak ${jetzt ? "jetzt" : ""} ${fertig ? "fertig" : ""}"><div class="bu">${String.fromCharCode(65 + j)}</div><h3>${esc(fname(S.fam[id]))}</h3><div>${esc(r.beruf || "")}</div>${uhr}${zahl}</div>`;
+    const zahl = p.phase === "ergebnis" && st[id] != null ? `<div class="st">${st[id]} ${LT("Stimmen")}</div>` : "";
+    return `<div class="ak ${jetzt ? "jetzt" : ""} ${fertig ? "fertig" : ""}"><div class="bu">${String.fromCharCode(65 + j)}</div><h3>${esc(fname(S.fam[id]))}</h3><div>${beruf(r.beruf)}</div>${uhr}${zahl}</div>`;
   }).join("");
 }
 setInterval(() => {
@@ -317,7 +338,7 @@ async function onPhase(p) {
   if (ph === "waechter") return seq(["07", 10000, () => K.wecker(), 3400, "10", clearCap]);
   if (ph === "prophet") return seq(["11", 1500, "08", clearCap]);
   if (ph === "morgen") return morning(p);
-  if (ph === "hinweis") { K.gong(); return seq([800, "19", (p.hint || "")]); }
+  if (ph === "hinweis") { K.gong(); return seq([800, "19", { de: p.hint || "", ru: p.hintRu || "" }]); }
   if (ph === "markt") { K.schofar(); await sleep(5800); K.ambience("markt"); return seq(["20"]); }
   if (ph === "anklage") { K.schofar(); return seq([6000, "22"]); }
   if (ph === "verteidigung") { K.schofar(); return seq([6000, "23"]); }
@@ -333,29 +354,31 @@ async function morning(p) {
   localGone.clear();
   if (!ok) { if (S.pub) wallUpdate(S.pub.stones, false); return; }
   const lines = [], keys = [];
-  if (fallNow.length) { lines.push(`In der Nacht ${fallNow.length === 1 ? "ist ein Stein" : "sind " + fallNow.length + " Steine"} gefallen.`); keys.push("14"); }
-  else { lines.push("Kein Stein ist gefallen."); keys.push("15"); }
-  if ((m.sab || []).length) { (m.sab || []).forEach(n => lines.push(`${n} wurde sabotiert und arbeitet heute nicht.`)); keys.push("16"); }
-  if (m.saved) { lines.push("Die Wächter haben in der Nacht eine Familie gerettet!"); keys.push("17"); }
+  const ru = [];
+  if (fallNow.length) { lines.push(`In der Nacht ${fallNow.length === 1 ? "ist ein Stein" : "sind " + fallNow.length + " Steine"} gefallen.`); ru.push(`Ночью упало камней: ${fallNow.length}.`); keys.push("14"); }
+  else { lines.push("Kein Stein ist gefallen."); ru.push(undefined); keys.push("15"); }
+  if ((m.sab || []).length) { (m.sab || []).forEach(n => { lines.push(`${n} wurde sabotiert und arbeitet heute nicht.`); ru.push(`${n} ${LWRU.t["wurde sabotiert und arbeitet heute nicht."]}`); }); keys.push("16"); }
+  if (m.saved) { lines.push("Die Wächter haben in der Nacht eine Familie gerettet!"); ru.push(undefined); keys.push("17"); }
   const koerper = p.sabmode === "koerper";
-  if (koerper) { lines.push("Wer angetippt wurde: jetzt auf dem Handy „Wir wurden angetippt“ drücken."); keys.push("35"); }
-  else if (!(m.sab || []).length && !m.saved) { lines.push("Niemand wurde sabotiert."); keys.push("18"); }
-  $("mlist").innerHTML = lines.map(l => `<li>${esc(l)}</li>`).join("") + tippLines(p);
+  if (koerper) { lines.push("Wer angetippt wurde: jetzt auf dem Handy „Wir wurden angetippt“ drücken."); ru.push(undefined); keys.push("35"); }
+  else if (!(m.sab || []).length && !m.saved) { lines.push("Niemand wurde sabotiert."); ru.push(undefined); keys.push("18"); }
+  $("mhead").innerHTML = L("Es ist Morgen");
+  $("mlist").innerHTML = lines.map((l, j) => `<li>${L(l, ru[j])}</li>`).join("") + tippLines(p);
   $("morning").classList.add("on");
-  await seq(anyRec ? keys : lines);
+  await seq(anyRec ? keys : lines.map((d, j) => ({ de: d, ru: ru[j] })));
   if (p.over) showOver(p.over);
 }
 async function onReveal(rv) {
   $("tally").classList.remove("on");
   K.drum(3.2);
   await seq(["28"]);
-  $("cap").textContent = rv.name;
+  $("cap").innerHTML = esc(rv.name);
   await sleep(1200);
   const R = ROLLEN[rv.role] || ROLLEN.bau;
   $("reveal").className = "ov on" + (rv.spy ? " spy" : "");
-  $("rv1").textContent = rv.name + " ist …";
-  $("rv2").textContent = rv.spy ? "SPION!" : R.name;
-  $("rv3").textContent = rv.spy ? "Gefasst! " + C.wiederaufbau + " Steine werden wieder aufgebaut." : "Unschuldig! " + C.wiederaufbau + " Steine fallen.";
+  $("rv1").innerHTML = L(rv.name + " ist …", rv.name + " — это …");
+  $("rv2").innerHTML = rv.spy ? L("SPION!") : L(R.name, (LWRU.rollen || {})[rv.role] || "");
+  $("rv3").innerHTML = rv.spy ? L("Gefasst! " + C.wiederaufbau + " Steine werden wieder aufgebaut.", "Пойман! " + C.wiederaufbau + " камня снова построены.") : L("Unschuldig! " + C.wiederaufbau + " Steine fallen.", "Невиновны! " + C.wiederaufbau + " камня падают.");
   if (rv.spy) K.fanfare(); else K.lose();
   await seq([700, rv.spy ? "29" : "30"]);
   setTimeout(() => { if (S.pub && S.pub.over) showOver(S.pub.over); }, 1500);
@@ -366,14 +389,14 @@ function showOver(o) {
   const T = o === "spione" ? ["Die Mauer ist gefallen!", "Sanballats Spione haben gewonnen. Spione, steht auf!", "lost", "31"]
     : allCaught ? ["Alle Spione entlarvt!", "Die Bauleute haben gewonnen. Jerusalem ist sicher.", "won", "33"]
     : ["Die Mauer steht!", "Die Bauleute haben gewonnen. Die Mauer wurde in 52 Tagen fertig, und sogar die Feinde merkten: Das hat Gott getan. (Nehemia 6,15–16)", "won", "32"];
-  $("over").className = "ov on " + T[2]; $("ovh").textContent = T[0]; $("ovp").textContent = T[1];
+  $("over").className = "ov on " + T[2]; $("ovh").innerHTML = L(T[0]); $("ovp").innerHTML = L(T[1]);
   o === "spione" ? K.lose() : K.fanfare();
   setTimeout(() => seq([T[3]]), 1500);
 }
 
 function tippLines(p) {
   const t = (p.morning && p.morning.tipp) || {};
-  return Object.values(t).sort((a, b) => a.t - b.t).map(x => `<li class="tipp">${esc(x.name)} ${x.saved ? "wurde angetippt, aber die Wächter haben sie geheilt!" : "wurde sabotiert und arbeitet heute nicht."}</li>`).join("");
+  return Object.values(t).sort((a, b) => a.t - b.t).map(x => `<li class="tipp">${(t => L(x.name + " " + t, x.name + " " + (LWRU.t[t] || "")))(x.saved ? "wurde angetippt, aber die Wächter haben sie geheilt!" : "wurde sabotiert und arbeitet heute nicht.")}</li>`).join("");
 }
 function onTipp(p, old) {
   const now = (p.morning && p.morning.tipp) || {}, before = (old && old.morning && old.morning.tipp) || {};
@@ -404,11 +427,11 @@ function tapDraw() {
   const k = sp.length ? M.steinePro(sp.length) : M.spyInfo(S.pub).pro, max = vorneMax();
   el.classList.add("on");
   document.body.classList.toggle("tapping", tap.n < max);
-  if (tap.n >= max) { el.innerHTML = `<h2>Alle Spione waren dran.</h2><p>Geht leise zurück auf euren Platz.</p>`; return; }
+  if (tap.n >= max) { el.innerHTML = `<h2>${L("Alle Spione waren dran.")}</h2><p>${L("Geht leise zurück auf euren Platz.")}</p>`; return; }
   const jetzt = tap.n % k;
   el.innerHTML = jetzt === 0 && tap.n > 0
-    ? `<h2>Danke! Leise zurück auf den Platz.</h2><p>Nächste Spione: tippt ${k} Steine an.</p>`
-    : `<h2>Spione: tippt ${k} Steine an</h2><p>Gefallen: <b>${jetzt}</b> von ${k}</p>`;
+    ? `<h2>${L("Danke! Leise zurück auf den Platz.")}</h2><p>${L(`Nächste Spione: tippt ${k} Steine an.`, `Следующие шпионы: нажмите ${k} камней.`)}</p>`
+    : `<h2>${L(`Spione: tippt ${k} Steine an`, `Шпионы: нажмите ${k} камней`)}</h2><p>${LANG() === "de" ? "Gefallen:" : "Упало:"} <b>${jetzt}</b> / ${k}</p>`;
 }
 $("stage").addEventListener("pointerdown", async e => {
   if (!tap || e.target.closest("#tapUI") || tap.n >= vorneMax()) return;
@@ -459,20 +482,20 @@ let liedAudio = null;
 addEventListener("pointerdown", () => { try { K.unlock(); } catch (e) {} }, { passive: true });
 setInterval(() => { if (ready) M.liedTick(S.pub); }, 300);
 function liedShow(p, old) {
-  const l = p.lied, was = old && old.lied && old.lied.on, L = LIED.zeilen;
+  const l = p.lied, was = old && old.lied && old.lied.on;
   $("lied").classList.toggle("on", !!(l && l.on));
   if (!l || !l.on) { if (liedAudio) { liedAudio.pause(); liedAudio = null; } $("liedVid").innerHTML = ""; $("lied").classList.remove("vid"); return; }
   if (ready && !was) { hush(); K.ambience(null); K.chime(); M.liedTaktReset(); }
-  const spielt = !!(old && old.lied && old.lied.play);
-  if (ready && l.play && !spielt && LIED.video) { $("lied").classList.add("vid"); $("liedVid").innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(LIED.video)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`; }
+  const spielt = !!(old && old.lied && old.lied.play), LD0 = M.liedDaten(p);
+  if (ready && l.play && !spielt && LD0.video) { $("lied").classList.add("vid"); $("liedVid").innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(LD0.video)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`; }
   else if (ready && l.play && !spielt) { const a = new Audio("musik/lied.mp3"); a.volume = Math.min(1, VOL); a.play().then(() => { liedAudio = a; }).catch(() => {}); }
-  const i = l.i, z = l.z || {};
-  const wer = k => L[k].alle ? "Alle singen!" : Object.keys(z).filter(id => z[id].includes(k)).map(id => S.fam[id] ? fname(S.fam[id]) : "").filter(Boolean).join(", ");
-  $("liedT").textContent = LIED.titel;
-  $("liedPrev").textContent = i > 0 && i <= L.length ? L[i - 1].t : "";
-  $("liedCur").textContent = i < 0 ? (l.play ? "Gleich geht es los!" : "Musikalische Pause!") : i >= L.length ? "Wunderbar gesungen!" : L[i].t;
-  $("liedWer").textContent = i < 0 ? (l.play ? "Schaut auf euer Handy." : "Wir singen zusammen „" + LIED.titel + "“. Jede Familie hat auf dem Handy ihre Zeile bekommen. Wird euer Handy grün, steht ihr auf und singt eure Zeile laut. Die allerletzte Zeile singen alle zusammen.") : i < L.length ? wer(i) : "";
-  $("liedNext").textContent = i >= 0 && i + 1 < L.length ? "Danach: " + L[i + 1].t : "";
+  const i = l.i, z = l.z || {}, LD = M.liedDaten(p), Lz = LD.zeilen;
+  const wer = k => Lz[k].alle ? L("Alle singen!") : esc(Object.keys(z).filter(id => z[id].includes(k)).map(id => S.fam[id] ? fname(S.fam[id]) : "").filter(Boolean).join(", "));
+  $("liedT").textContent = LD.titel;
+  $("liedPrev").textContent = i > 0 && i <= Lz.length ? Lz[i - 1].t : "";
+  $("liedCur").innerHTML = i < 0 ? L(l.play ? "Gleich geht es los!" : "Musikalische Pause!") : i >= Lz.length ? L("Wunderbar gesungen!") : esc(Lz[i].t);
+  $("liedWer").innerHTML = i < 0 ? (l.play ? L("Schaut auf euer Handy.") : "<b>" + esc(LD.titel) + "</b><br>" + L("Wir singen zusammen. Jede Familie hat auf dem Handy ihre Zeile bekommen. Wird euer Handy grün, steht ihr auf und singt eure Zeile laut. Die allerletzte Zeile singen alle zusammen.")) : i < Lz.length ? wer(i) : "";
+  $("liedNext").textContent = i >= 0 && i + 1 < Lz.length ? LT("Danach:") + " " + Lz[i + 1].t : "";
 }
 async function boot(pw) {
   await DB.init();
