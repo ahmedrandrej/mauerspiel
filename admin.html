@@ -98,7 +98,8 @@ td button{min-height:36px;font-size:14px;padding:0 10px}
         <h3>Anklagebank (höchstens 3)</h3>
         <div id="bankL"></div>
         <div class="row" style="margin-top:6px"><select id="bankSel" style="flex:1"></select><button id="bankAdd">Anklagen</button></div>
-        <p class="small mut">Beim Gericht hat jede angeklagte Familie 30 Sekunden zur Verteidigung. Die Leinwand zeigt die Uhr.</p>
+        <div class="row" id="rednerRow" style="margin-top:6px"><button class="sec" id="rednerZur">◀ Zurück</button><button id="rednerVor" style="flex:1">Nächste Familie verteidigt sich ▶</button></div>
+        <p class="small mut" id="rednerInfo">Gerichtsprozess ohne Uhr: Du klickst selbst weiter, wenn eine Familie fertig ist.</p>
       </div>
       <div class="card" id="urteil">
         <h3>Urteil</h3>
@@ -209,6 +210,9 @@ function render() {
   $("bankL").innerHTML = bank.length ? bank.map(id => `<div class="row"><b style="flex:1">${esc(fname(S.fam[id]))}</b><button class="sec" data-unbank="${id}">entfernen</button></div>`).join("") : "<p class='small mut'>Noch niemand angeklagt.</p>";
   $("bankSel").innerHTML = `<option value="">Familie wählen …</option>` + ids.filter(id => S.fam[id].st !== "haft" && !bank.includes(id)).map(id => `<option value="${id}">${esc(fname(S.fam[id]))}</option>`).join("");
   $("bankAdd").disabled = bank.length >= 3;
+  { const ver = p.phase === "verteidigung", k = p.redner || 0; $("rednerRow").hidden = !ver || !bank.length;
+    $("rednerInfo").innerHTML = ver && bank[k] ? "Jetzt verteidigt sich: <b>" + esc(fname(S.fam[bank[k]] || {})) + "</b>" + (k + 1 >= bank.length ? ". Das ist die letzte Familie, danach „Weiter“ zur Abstimmung." : "") : "Gerichtsprozess ohne Uhr: Du klickst selbst weiter, wenn eine Familie fertig ist.";
+    $("rednerVor").disabled = k + 1 >= bank.length; $("rednerZur").disabled = k <= 0; }
   $("arrGo").disabled = p.haftR === p.round;
   $("arrGo").textContent = p.haftR === p.round ? "Heute schon verhaftet" : "Verhaften und aufdecken";
   const keep = $("arr").value || sieger || "";
@@ -265,6 +269,8 @@ function zaehl() {
 }
 $("vIn").addEventListener("input", e => { const el = e.target.closest("[data-v]"); if (!el) return; clearTimeout(zaehlT);
   zaehlT = setTimeout(() => { const z = {}; document.querySelectorAll("#vIn [data-v]").forEach(i => { if (i.value !== "") z[i.dataset.v] = Math.max(0, +i.value || 0); }); pubSet({ zaehl: z }); }, 300); });
+$("rednerVor").onclick = () => pubSet({ redner: (S.pub.redner || 0) + 1 });
+$("rednerZur").onclick = () => pubSet({ redner: Math.max(0, (S.pub.redner || 0) - 1) });
 $("bankAdd").onclick = act(async () => { const id = $("bankSel").value; const b = (S.pub.bank || []).slice(); if (!id || b.includes(id) || b.length >= 3) return; b.push(id); await pubSet({ bank: b }); });
 $("bankL").addEventListener("click", e => { const x = e.target.closest("[data-unbank]"); if (!x) return; pubSet({ bank: (S.pub.bank || []).filter(i => i !== x.dataset.unbank), ["zaehl/" + x.dataset.unbank]: null }).then(render); });
 $("botAdd").onclick = act(() => M.addBots(5));

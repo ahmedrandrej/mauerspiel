@@ -297,18 +297,18 @@ function bankDraw(p) {
   const zeig = ["anklage", "verteidigung", "abstimmung", "ergebnis"].includes(p.phase) && bank.length && !p.reveal && !(p.lied && p.lied.on);
   $("bank").classList.toggle("on", !!zeig);
   if (!zeig) return;
-  const el = p.phase === "verteidigung" && p.startAt ? (DB.now() - p.startAt) / 1000 : -1, k = el < 0 ? -1 : Math.floor(el / 30);
+  const k = p.phase === "verteidigung" ? (p.redner || 0) : -1;
   const st = {}; if (p.phase === "ergebnis" || p.phase === "abstimmung") { if (p.vote === "handy") Object.values(S.votes[p.round] || {}).forEach(z => st[z] = (st[z] || 0) + 1); else Object.assign(st, p.zaehl || {}); }
   $("bank").innerHTML = bank.map((id, j) => {
     const r = S.roles[id] || {}, jetzt = k === j, fertig = k > j;
-    const uhr = jetzt ? `<div class="uhr">${Math.max(0, Math.ceil(30 - (el - j * 30)))}</div>` : "";
+    const uhr = jetzt ? `<div class="uhr" style="font-size:3.4vh">${L("verteidigt sich")}</div>` : "";
     const zahl = p.phase === "ergebnis" && st[id] != null ? `<div class="st">${st[id]} ${LT("Stimmen")}</div>` : "";
     return `<div class="ak ${jetzt ? "jetzt" : ""} ${fertig ? "fertig" : ""}"><div class="bu">${String.fromCharCode(65 + j)}</div><h3>${esc(fname(S.fam[id]))}</h3><div>${beruf(r.beruf)}</div>${uhr}${zahl}</div>`;
   }).join("");
 }
 setInterval(() => {
   const p = S.pub; if (!p) return;
-  if (p.phase === "verteidigung") { bankDraw(p); const el = (DB.now() - p.startAt) / 1000, k = Math.floor(el / 30); if (ready && k !== S.lastBankK && k < (p.bank || []).length && k >= 0) { S.lastBankK = k; if (k > 0) K.gong(); } }
+  if (p.phase === "verteidigung") { const k = p.redner || 0; if (ready && k !== S.lastBankK) { if (S.lastBankK != null && k > 0) K.gong(); S.lastBankK = k; } }
   const T = $("timer"), l = left(p);
   T.classList.toggle("on", !!p.dur && p.phase !== "lobby");
   T.textContent = mmss(l); T.classList.toggle("low", l <= 10);
@@ -341,7 +341,7 @@ async function onPhase(p) {
   if (ph === "hinweis") { K.gong(); return seq([800, "19", { de: p.hint || "", ru: p.hintRu || "" }]); }
   if (ph === "markt") { K.schofar(); await sleep(5800); K.ambience("markt"); return seq(["20"]); }
   if (ph === "anklage") { K.schofar(); return seq([6000, "22"]); }
-  if (ph === "verteidigung") { K.schofar(); return seq([6000, "23"]); }
+  if (ph === "verteidigung") { S.lastBankK = null; K.gong(); return seq([600, "23"]); }
   if (ph === "abstimmung") { K.gong(); return seq([600, p.vote === "handy" ? "24" : "25"]); }
   if (ph === "ergebnis") { K.gong(); return seq([600, "26"]); }
 }

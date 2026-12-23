@@ -172,10 +172,10 @@ const PH = {
   morgen:       { t: "Morgen",                   next: "hinweis" },
   hinweis:      { t: "Hinweis des Tages",        next: "markt" },
   markt:        { t: "Marktplatz",               next: "anklage",      dur: "markt" },
-  anklage:      { t: "Verdacht: Anklagebank",    next: "verteidigung", dur: "anklage" },
-  verteidigung: { t: "Gericht",                  next: "abstimmung" },
-  abstimmung:   { t: "Abstimmung",               next: "ergebnis",     dur: "abstimmung" },
-  ergebnis:     { t: "Urteil",                   next: "schlaf" },
+  anklage:      { t: "Gerichtsprozess: Verdacht",     next: "verteidigung" },
+  verteidigung: { t: "Gerichtsprozess: Verteidigung", next: "abstimmung" },
+  abstimmung:   { t: "Gerichtsprozess: Abstimmung",   next: "ergebnis" },
+  ergebnis:     { t: "Gerichtsprozess: Urteil",       next: "schlaf" },
   ende:         { t: "Spielende",                next: null }
 };
 
@@ -296,7 +296,6 @@ async function lateJoin(fid) { // Nachzügler bekommen Bauleute
 /* ================= Phasen ================= */
 // so lange dauern die Ansagen am Anfang einer Nachtphase (Sekunden), die Zeit kommt dazu
 const ANSAGE = { spione: 15, waechter: 22, prophet: 10 };
-const VERTEIDIGUNG = 30; // Sekunden je angeklagter Familie
 // Sabotage der Nacht: nur eine Spion-Familie darf sabotieren, die zuerst gewählt hat
 function sabSieger(A, R, F) {
   const ok = id => F[id] && F[id].st !== "haft";
@@ -334,8 +333,9 @@ async function go(phase, expectSeq) {
     if (!p || p.seq !== pub0.seq) return undefined;
     p.phase = phase; p.seq++; p.round = round; p.startAt = DB.now();
     p.dur = def.dur ? C.zeiten[def.dur] + (ANSAGE[phase] || 0) + (phase === "spione" && p.variant === "tablet" ? 30 : 0) : 0;
-    if (phase === "verteidigung") p.dur = Math.max(1, (p.bank || []).length) * VERTEIDIGUNG + 5;
-    if (phase === "anklage") { p.bank = []; p.zaehl = null; }
+    // Gerichtsprozess: ohne Zeitdruck, der Admin klickt weiter. redner = wer sich gerade verteidigt.
+    if (phase === "verteidigung") p.redner = 0;
+    if (phase === "anklage") { p.bank = []; p.zaehl = null; p.redner = null; }
     if (phase === "schlaf") { p.reveal = null; p.morning = null; p.hint = null; p.hintRu = null; }
     Object.assign(p, pre);
     return p;

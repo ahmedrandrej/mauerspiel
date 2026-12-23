@@ -1,10 +1,10 @@
 /* Russische Übersetzung für das Handy (Anzeige: Deutsch + Russisch). */
 window.RU = {
   t: {
-    "JETZT verteidigt ihr euch! 30 Sekunden.": "СЕЙЧАС вы защищаетесь! 30 секунд.",
+    "JETZT verteidigt ihr euch!": "СЕЙЧАС вы защищаетесь!",
     "Jetzt verteidigt sich:": "Сейчас защищается:",
     "Anklagebank": "Скамья подсудимых",
-    "Ihr seid angeklagt! Beim Gericht habt ihr 30 Sekunden, um euch zu verteidigen.": "Вас обвинили! На суде у вас будет 30 секунд, чтобы защититься.",
+    "Ihr seid angeklagt! Beim Gericht dürft ihr euch verteidigen.": "Вас обвинили! На суде вы можете защищаться.",
 
     "Noch nicht bestätigt! Drückt unten auf den roten Knopf.": "Ещё не подтверждено! Нажмите внизу красную кнопку.",
     "Die Sabotage für heute Nacht hat schon ein anderer Spion gewählt. Ihr könnt Steine zerstören.": "Саботаж на эту ночь уже выбрал другой шпион. Вы можете разрушать камни.",

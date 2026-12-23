@@ -233,8 +233,8 @@ function bankView() {
   if (!["anklage", "verteidigung", "abstimmung"].includes(p.phase) || !bank.length) return "";
   const ich = bank.includes(me.fid);
   let jetzt = "";
-  if (p.phase === "verteidigung") { const k = Math.floor((DB.now() - p.startAt) / 30000); if (bank[k]) jetzt = bank[k] === me.fid ? `<div class="ans spy">${T("JETZT verteidigt ihr euch! 30 Sekunden.")}</div>` : `<p>${T1("Jetzt verteidigt sich:")} <b>${esc(fname(S.fam[bank[k]]))}</b></p>`; }
-  return `<div class="card"><h3>${T("Anklagebank")}</h3><p>${bank.map(id => `<b>${esc(fname(S.fam[id]))}</b>`).join(", ")}</p>${ich && !jetzt ? `<div class="hint">${T("Ihr seid angeklagt! Beim Gericht habt ihr 30 Sekunden, um euch zu verteidigen.")}</div>` : ""}${jetzt}</div>`;
+  if (p.phase === "verteidigung") { const k = p.redner || 0; if (bank[k]) jetzt = bank[k] === me.fid ? `<div class="ans spy">${T("JETZT verteidigt ihr euch!")}</div>` : `<p>${T1("Jetzt verteidigt sich:")} <b>${esc(fname(S.fam[bank[k]]))}</b></p>`; }
+  return `<div class="card"><h3>${T("Anklagebank")}</h3><p>${bank.map(id => `<b>${esc(fname(S.fam[id]))}</b>`).join(", ")}</p>${ich && !jetzt ? `<div class="hint">${T("Ihr seid angeklagt! Beim Gericht dürft ihr euch verteidigen.")}</div>` : ""}${jetzt}</div>`;
 }
 function endView() {
   const o = S.pub.over;
@@ -333,7 +333,6 @@ app.addEventListener("keydown", e => { if (e.key === "Enter") { if (e.target.id 
   subMine();
   setInterval(() => {
     const p = S.pub; if (p && p.dur && (PH[p.phase].night || p.phase === "abstimmung")) { const el = document.querySelector(".timer"); if (el) el.textContent = mmss(left(p)); }
-    if (p && p.phase === "verteidigung" && p.bank && p.bank.length) { const k = Math.floor((DB.now() - p.startAt) / 30000); if (k !== ui.bankK) { ui.bankK = k; render(); } }
     // nicht bestätigte Auswahl der Spione zählt automatisch kurz vor Ablauf der Zeit
     if (p && p.phase === "spione" && p.dur && left(p) <= 3 && S.role && S.role.role === "spion" && !ui.autoSent) {
       const b = (ui.mode === "steine" && ui.sel.length && $("sendS")) || (ui.mode === "sab" && ui.sabSel && $("sendF"));
