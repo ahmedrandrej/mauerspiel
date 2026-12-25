@@ -105,6 +105,10 @@ const face=(a,n=0)=>{a=Number.isInteger(a)&&a>=0&&a<64?a:8;const K=KIND[a>>3],c=
   return `<svg viewBox="0 0 100 74" aria-hidden="true">${K.b.replaceAll('"C"',`"${c}"`)}${K.sq?`<rect x="6" y="11" width="60" height="58" rx="9" fill="${c}" ${ST}/>`:`<circle cx="36" cy="39" r="30" fill="${c}" ${ST}/>`}${K.f}<circle cx="28" cy="35" r="4.5" fill="${DK}"/><circle cx="47" cy="35" r="4.5" fill="${DK}"/><path d="M23 56Q36 63 48 55" fill="none" stroke="${a>>3===3?"#fff":DK}" stroke-width="4" stroke-linecap="round"/><path d="M40 39L${L} 42Q${L+5} 46 ${L} 49L40 49Z" fill="#ff8a70" stroke="${DK}" stroke-width="3" stroke-linejoin="round"/></svg>`};
 let av=st.get("av");if(!(Number.isInteger(av)&&av>=0&&av<64))av=rnd(64);
 const qr=()=>{if(!FB||!window.qrcode)return "";const q=qrcode(0,"M");q.addData(PAGE_URL+"#r-"+me.code.toLowerCase());q.make();return `<div class="qr">${q.createSvgTag({cellSize:4,margin:16,scalable:true})}</div><p class="hint">${t("scan")}</p>`};
+// Gespielte Fragen, zuletzt gespielte hinten; als Bitliste an den Gastgeber (Kennungen bis 1007)
+const seen=()=>st.get("used")||[],mark=id=>{const l=seen();if(l[l.length-1]!==id)st.set("used",[...l.filter(x=>x!==id),id])};
+const pack=l=>{const a=new Uint8Array(126);for(const i of l)if(Number.isInteger(i)&&i>0&&i<1008)a[i>>3]|=1<<(i&7);return btoa(String.fromCharCode(...a)).replace(/A+$/,"")};
+const unpack=s=>{try{return Uint8Array.from(atob(String(s).slice(0,168).padEnd(168,"A")),c=>c.charCodeAt(0))}catch{return new Uint8Array(126)}};
 const Q=id=>QS.find(q=>q.id===id),catName=c=>lang==="ru"?CAT[c]||c:c;
 const tidy=s=>{s=s.replace(/[.\s]+$/,"");return s.charAt(0).toUpperCase()+s.slice(1)};
 // ---------- Sprachhilfe ----------
@@ -179,15 +183,15 @@ const pid=()=>{let p=st.get("pid");if(!/^[a-z]{6}$/.test(p)){p=mk(6,"abcdefghijk
 function noRoom(){leave();toast(t("notfound"))}
 function publish(){
   if(!room)return;
-  if(FB){if(!fRef||!me||me.solo)return;const j=JSON.stringify({g:me.code,id:me.id,n:me.name,i:me.av,l:lang,...(me.host?{h:1,s:S}:mine)});
+  if(FB){if(!fRef||!me||me.solo)return;const j=JSON.stringify({g:me.code,id:me.id,n:me.name,i:me.av,l:lang,...(me.host?{h:1,s:S}:{...mine,u:pack(seen())})});
     if(j!==lastJ){lastJ=j;fRef.child("j").set(j).catch(()=>{lastJ=""})}return}
-  if(!me||me.solo)return void room.presence({g:null,id:null,n:null,i:null,l:null,r:null,a:null,v:null,c:null,h:null,s:null}).catch(()=>{});
-  room.presence({g:me.code,id:me.id,n:me.name,i:me.av,l:lang,h:me.host?1:null,s:me.host?S:null,r:me.host?null:mine.r,a:me.host?null:mine.a,v:me.host?null:mine.v,c:me.host?null:mine.c??null}).catch(()=>{});
+  if(!me||me.solo)return void room.presence({g:null,id:null,n:null,i:null,l:null,r:null,a:null,v:null,c:null,u:null,h:null,s:null}).catch(()=>{});
+  room.presence({g:me.code,id:me.id,n:me.name,i:me.av,l:lang,u:me.host?null:pack(seen()),h:me.host?1:null,s:me.host?S:null,r:me.host?null:mine.r,a:me.host?null:mine.a,v:me.host?null:mine.v,c:me.host?null:mine.c??null}).catch(()=>{});
 }
 // ---------- Gastgeber ----------
 const online=()=>{const m=new Map();if(me.host)m.set(me.id,{id:me.id,n:me.name,i:me.av,l:lang,...mine});
   if(me.solo)["Karl Käfer","Olga","Baron B."].forEach((n,i)=>m.set("bot"+i,{id:"bot"+i,n,i:[25,18,60][i],l:lang,bot:1}));
-  else for(const p of peers)if(p.g===me.code&&/^[a-z]{6}$/.test(p.id)&&p.id!==me.id)m.set(p.id,{id:p.id,n:str(p.n,16)||"?",i:Number.isInteger(p.i)?p.i&63:8,l:p.l==="ru"?"ru":"de",r:p.r,a:p.a,v:p.v,c:p.c});
+  else for(const p of peers)if(p.g===me.code&&/^[a-z]{6}$/.test(p.id)&&p.id!==me.id)m.set(p.id,{id:p.id,n:str(p.n,16)||"?",i:Number.isInteger(p.i)?p.i&63:8,l:p.l==="ru"?"ru":"de",r:p.r,a:p.a,v:p.v,c:p.c,u:p.u});
   return m};
 const save=()=>{fit();st.set("session",{me,S,H,mine,at:Date.now()});publish();draw()};
 // Präsenz fasst 4 KiB: notfalls die längsten Texte kürzen
@@ -204,13 +208,16 @@ function pickRound(){
   Object.assign(S,{p:"pick",r:S.r+1,pk:who,q:null,done:[],tx:null,au:null,rv:null,gain:null});
   mine={r:S.r,a:null,v:null,c:null};save()}
 function nextRound(cat,by){
-  // ohne Wahl: eine Kategorie, die in diesem Raum bisher am seltensten dran war
+  // Wie viele Leute im Raum kennen eine Frage schon? Jedes Handy bringt seine Liste mit.
+  const hist=seen(),bits=[...online().values()].filter(p=>p.u).map(p=>unpack(p.u)),known=new Map(QS.map(q=>[q.id,bits.filter(b=>b[q.id>>3]>>(q.id&7)&1).length+(hist.includes(q.id)?1:0)]));
+  // ohne Wahl: eine Kategorie mit neuen Fragen, die in diesem Raum bisher am seltensten dran war
   const cc=H.cc||(H.cc={});
-  if(!cat){const cs=cats(),min=Math.min(...cs.map(c=>cc[c]||0)),low=cs.filter(c=>(cc[c]||0)===min),o=low.filter(c=>c!==H.lc);cat=(o.length?o:low)[rnd((o.length?o:low).length)]}
+  if(!cat){const neu=cats().filter(c=>QS.some(q=>q.kategorie===c&&!known.get(q.id))),cs=neu.length?neu:cats(),min=Math.min(...cs.map(c=>cc[c]||0)),low=cs.filter(c=>(cc[c]||0)===min),o=low.filter(c=>c!==H.lc);cat=(o.length?o:low)[rnd((o.length?o:low).length)]}
   cc[cat]=(cc[cat]||0)+1;H.lc=cat;
-  const pool=QS.filter(q=>!cat||q.kategorie===cat);let free=pool.filter(q=>!H.used.includes(q.id));
-  if(!free.length){H.used=H.used.filter(i=>!pool.some(q=>q.id===i));free=pool}
-  const q=free[rnd(free.length)];H.used.push(q.id);st.set("used",H.used);
+  const pool=QS.filter(q=>q.kategorie===cat),few=Math.min(...pool.map(q=>known.get(q.id)));let free=pool.filter(q=>known.get(q.id)===few);
+  // alles schon gespielt: dann eine, die am längsten her ist
+  if(few)free=free.sort((a,b)=>hist.indexOf(a.id)-hist.indexOf(b.id)).slice(0,Math.ceil(free.length/3));
+  const q=free[rnd(free.length)];mark(q.id);
   Object.assign(S,{p:"write",by,r:S.r+1,n:S.n+1,q:q.id,done:[],tx:null,au:null,rv:null,gain:null,raw:0});
   S.in=[...online().keys()].filter(i=>S.pl.some(p=>p.id===i));H.ans={};H.votes={};
   mine={r:S.r,a:null,v:null};editing=true;st.del("draft");
@@ -258,7 +265,7 @@ function tick(){
   if(!me)return draw();if(me.solo)return;
   if(me.host)return hostTick();
   const h=peers.filter(p=>p.g===me.code&&p.h&&p.s&&Array.isArray(p.s.pl)).pop();
-  if(h){lastHost=Date.now();S=h.s;
+  if(h){lastHost=Date.now();S=h.s;if(Number.isInteger(S.q))mark(S.q);
     if(S.r!==mine.r){mine={r:S.r,a:null,v:null};editing=true;fixedAs=null;st.del("draft");publish()}
     st.set("session",{me,mine,at:Date.now()})}
   draw()}
@@ -323,7 +330,7 @@ function enter(o){const name=str($("name").value,16);if(!name)return toast(t("ne
 function begin(m,name){
   st.set("name",name);S=null;H=null;mine={r:0,a:null,v:null};editing=true;fixedAs=null;busy=false;st.del("draft");
   me=m;me.av=av;setHash(me.solo?"":me.code);st.set("av",av);
-  if(me.host){H={ans:{},votes:{},used:st.get("used")||[]};S={p:"lobby",r:rnd(1e6),n:0,tot:me.solo?5:10,cat:me.solo?"host":st.get("mode")==="rand"?"rand":"turn",pl:[],in:[],done:[]};hostTick();if(me.solo)newGame();save()}
+  if(me.host){H={ans:{},votes:{},cc:{}};S={p:"lobby",r:rnd(1e6),n:0,tot:me.solo?5:10,cat:me.solo?"host":st.get("mode")==="rand"?"rand":"turn",pl:[],in:[],done:[]};hostTick();if(me.solo)newGame();save()}
   else{searchFrom=Date.now();setTimeout(draw,9200);st.set("session",{me,mine,at:Date.now()});publish();tick()}
   scrollTo(0,0)}
 const act={
