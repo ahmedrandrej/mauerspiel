@@ -59,6 +59,8 @@ button.opt[aria-pressed=true]{background:var(--btn);color:var(--bt)}
 .rank{list-style:none;margin:0;padding:0}.rank li{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:18px}
 .rank li+li{border-top:1px solid var(--soft)}.rank span{flex:1;overflow-wrap:anywhere}
 .hint{font-size:15px}
+.kick{max-height:45vh;overflow-y:auto}.kick button{width:auto;margin:0;padding:6px 12px;min-height:44px}.kick small{display:block;font-size:14px}
+details.card summary{cursor:pointer;font-weight:700;min-height:32px}
 #toast{pointer-events:none;position:fixed;left:16px;right:16px;top:12px;z-index:9;max-width:560px;margin:auto;background:#2b1233;color:#fff;border:2px solid #fff;border-radius:14px;padding:12px 16px}
 [hidden]{display:none!important}
 </style></head><body>
@@ -70,11 +72,11 @@ const PAGE_URL=window.MAUER_CONFIG?location.origin+location.pathname:"https://cl
 const T={de:{title:"Niemand ist perfekt",sub:"Erfinde eine Antwort. Täusche die anderen. Finde die Wahrheit.",name:"Dein Name",fig:"Deine Figur",colr:"Farbe",create:"Neuen Raum öffnen",join:"Beitreten",code:"Raumcode",solo:"Allein ausprobieren",how:"So geht’s",rules:"Alle lesen dieselbe kuriose Frage und erfinden eine glaubwürdige Antwort. Dann tippt jeder, welche echt ist. Richtig getippt: 2 Punkte. Für jeden, der auf deine Lüge hereinfällt: 1 Punkt, und deine Nase wächst.",
 needName:"Schreib zuerst deinen Namen.",needCode:"Der Raumcode hat 4 Buchstaben.",room:"Raum",copy:"Einladung kopieren",share:"Einladung schicken",scan:"Mit der Handykamera scannen und mitspielen.",copied:"Einladung kopiert.",nocopy:"Kopieren ging nicht. Sag den anderen den Code.",inv:"Spiel mit! Raumcode",waitStart:"Gleich geht es los. Der Gastgeber startet das Spiel.",rounds:"Runden",cat:"Woher kommen die Fragen?",turn:"Kategorie wählen",turnH:"Vor jeder Runde wählt reihum ein anderer Spieler.",rand:"Automatisch",randH:"Das Spiel mischt alle Kategorien bunt durch.",youPick:"Du wählst die Kategorie!",picks:"wählt die nächste Kategorie …",sur:"Überraschung",pickHint:"Ohne Wahl entscheidet nach 20 Sekunden der Zufall.",chose:"Gewählt von",start:"Spiel starten",need2:"Es braucht mindestens 2 Spieler.",
 searching:"Raum wird gesucht …",notfound:"Diesen Raum finde ich noch nicht. Ist der Code richtig und das Spiel beim Gastgeber offen?",offline:"Gemeinsame Räume gehen hier nicht. Öffne das Spiel über den Einladungslink und melde dich bei Claude an. Allein ausprobieren geht trotzdem.",offWeb:"Keine Verbindung. Prüfe das Internet und lade die Seite neu.",connecting:"Verbindung wird aufgebaut …",
-round:"Runde",of:"von",your:"Deine erfundene Antwort",ask:"Wie endet die Geschichte?",phs:"So endet die Geschichte …",ph:"Klingt echt, ist aber gelogen …",any:"Schreib auf Deutsch oder Russisch. Fehler sind egal.",google:"Korrigiert wird mit Google-KI.",plain:"Schreibt am besten alle in derselben Sprache.",fix:"Korrigieren und übersetzen",fixing:"Wird korrigiert …",fixed:"Korrigiert. Du kannst noch etwas ändern.",nofix:"Die Sprachhilfe ist gerade nicht erreichbar.",send:"Abgeben",empty:"Schreib erst eine Antwort.",sent:"Abgegeben!",edit:"Noch einmal ändern",wait:"Warten auf",polish:"Die Antworten werden gemischt und sprachlich geglättet …",which:"Welche Antwort ist echt?",own:"Deine eigene Antwort",voted:"Getippt. Du kannst deine Wahl noch ändern.",truth:"Die Wahrheit",lie:"Erfunden von",got:"Darauf getippt",nobody:"Niemand",next:"Nächste Runde",finish:"Zum Ergebnis",skip:"Nicht länger warten",hostNext:"Der Gastgeber startet die nächste Runde.",final:"Endstand",again:"Noch ein Spiel",won:"gewinnt!",tie:"Unentschieden!",late:"Die Runde läuft schon. Bei der nächsten bist du dabei.",quit:"Verlassen",sure:"Wirklich?",hostGone:"Der Gastgeber ist gerade nicht verbunden. Sein Handy muss das Spiel offen haben.",rawWarn:"Sprachhilfe nicht erreichbar. Antworten erscheinen wie geschrieben.",full:`Der Raum ist leider voll.`,more:"und noch",closed:"Der Gastgeber hat den Raum geschlossen.",soloHint:"Probespiel gegen drei Bots. Sie antworten mit echten Antworten auf andere Fragen.",few:"Noch zu wenige Antworten.",load:"Die Fragen konnten nicht geladen werden. Lade die Seite neu."},
+round:"Runde",of:"von",your:"Deine erfundene Antwort",ask:"Wie endet die Geschichte?",phs:"So endet die Geschichte …",ph:"Klingt echt, ist aber gelogen …",any:"Schreib auf Deutsch oder Russisch. Fehler sind egal.",google:"Korrigiert wird mit Google-KI.",plain:"Schreibt am besten alle in derselben Sprache.",fix:"Korrigieren und übersetzen",fixing:"Wird korrigiert …",fixed:"Korrigiert. Du kannst noch etwas ändern.",nofix:"Die Sprachhilfe ist gerade nicht erreichbar.",send:"Abgeben",empty:"Schreib erst eine Antwort.",sent:"Abgegeben!",edit:"Noch einmal ändern",wait:"Warten auf",polish:"Die Antworten werden gemischt und sprachlich geglättet …",which:"Welche Antwort ist echt?",own:"Deine eigene Antwort",voted:"Getippt. Du kannst deine Wahl noch ändern.",truth:"Die Wahrheit",lie:"Erfunden von",got:"Darauf getippt",nobody:"Niemand",next:"Nächste Runde",finish:"Zum Ergebnis",skip:"Nicht länger warten",hostNext:"Der Gastgeber startet die nächste Runde.",final:"Endstand",again:"Noch ein Spiel",won:"gewinnt!",tie:"Unentschieden!",late:"Die Runde läuft schon. Bei der nächsten bist du dabei.",quit:"Verlassen",sure:"Wirklich?",hostGone:"Der Gastgeber ist gerade nicht verbunden. Sein Handy muss das Spiel offen haben.",rawWarn:"Sprachhilfe nicht erreichbar. Antworten erscheinen wie geschrieben.",full:`Der Raum ist leider voll.`,more:"und noch",closed:"Der Gastgeber hat den Raum geschlossen.",soloHint:"Probespiel gegen drei Bots. Sie antworten mit echten Antworten auf andere Fragen.",kick:"Spieler entfernen",kickH:"Der Spieler fliegt sofort raus, seine Punkte sind weg. Über den Link kann er neu beitreten.",kickB:"Entfernen",done:"Fertig",off:"nicht verbunden",pts:"Punkte",kicked:"Der Gastgeber hat dich aus dem Raum entfernt.",exp:"entfernter Spieler",log:"Alle Runden im Rückblick",few:"Noch zu wenige Antworten.",load:"Die Fragen konnten nicht geladen werden. Lade die Seite neu."},
 ru:{title:"Никто не идеален",sub:"Придумай ответ. Обмани остальных. Найди правду.",name:"Твоё имя",fig:"Твой персонаж",colr:"Цвет",create:"Открыть новую комнату",join:"Войти",code:"Код комнаты",solo:"Попробовать одному",how:"Как играть",rules:"Все читают один и тот же странный вопрос и придумывают правдоподобный ответ. Потом каждый угадывает, какой ответ настоящий. Угадал: 2 очка. За каждого, кто поверил твоей выдумке: 1 очко, и твой нос растёт.",
 needName:"Сначала напиши своё имя.",needCode:"Код комнаты состоит из 4 букв.",room:"Комната",copy:"Скопировать приглашение",share:"Отправить приглашение",scan:"Наведи камеру телефона на код и играй с нами.",copied:"Приглашение скопировано.",nocopy:"Не удалось скопировать. Просто назови код остальным.",inv:"Играй с нами! Код комнаты",waitStart:"Скоро начнём. Игру запускает ведущий.",rounds:"Раунды",cat:"Откуда берутся вопросы?",turn:"Выбирать категорию",turnH:"Перед каждым раундом выбирает следующий игрок.",rand:"Автоматически",randH:"Игра сама перемешает все категории.",youPick:"Ты выбираешь категорию!",picks:"выбирает следующую категорию …",sur:"Сюрприз",pickHint:"Если не выбрать за 20 секунд, решит случай.",chose:"Выбор игрока",start:"Начать игру",need2:"Нужно минимум 2 игрока.",
 searching:"Ищем комнату …",notfound:"Комната пока не найдена. Проверь код и открыта ли игра у ведущего.",offline:"Общие комнаты здесь недоступны. Открой игру по ссылке из приглашения и войди в Claude. Попробовать одному можно и так.",offWeb:"Нет соединения. Проверь интернет и обнови страницу.",connecting:"Подключаемся …",
-round:"Раунд",of:"из",your:"Твой выдуманный ответ",ask:"Чем закончилась история?",phs:"История кончается так …",ph:"Звучит как правда, но это выдумка …",any:"Пиши по-русски или по-немецки. Ошибки не страшны.",google:"Исправляет ИИ от Google.",plain:"Лучше всем писать на одном языке.",fix:"Исправить и перевести",fixing:"Исправляем …",fixed:"Исправлено. Можно ещё что-нибудь изменить.",nofix:"Языковая помощь сейчас недоступна.",send:"Отправить",empty:"Сначала напиши ответ.",sent:"Отправлено!",edit:"Изменить ответ",wait:"Ждём",polish:"Перемешиваем ответы и исправляем ошибки …",which:"Какой ответ настоящий?",own:"Твой собственный ответ",voted:"Выбор сделан. Его ещё можно изменить.",truth:"Правда",lie:"Придумано игроком",got:"Выбрали",nobody:"Никто",next:"Следующий раунд",finish:"К результатам",skip:"Больше не ждать",hostNext:"Следующий раунд начнёт ведущий.",final:"Итоги",again:"Сыграть ещё",won:"побеждает!",tie:"Ничья!",late:"Раунд уже идёт. Ты присоединишься в следующем.",quit:"Выйти",sure:"Точно?",hostGone:"Ведущий сейчас не на связи. Игра должна быть открыта на его телефоне.",rawWarn:"Языковая помощь недоступна. Ответы показаны как написаны.",full:`К сожалению, комната заполнена.`,more:"и ещё",closed:"Ведущий закрыл комнату.",soloHint:"Пробная игра против трёх ботов. Они отвечают настоящими ответами на другие вопросы.",few:"Пока слишком мало ответов.",load:"Не удалось загрузить вопросы. Обнови страницу."}};
+round:"Раунд",of:"из",your:"Твой выдуманный ответ",ask:"Чем закончилась история?",phs:"История кончается так …",ph:"Звучит как правда, но это выдумка …",any:"Пиши по-русски или по-немецки. Ошибки не страшны.",google:"Исправляет ИИ от Google.",plain:"Лучше всем писать на одном языке.",fix:"Исправить и перевести",fixing:"Исправляем …",fixed:"Исправлено. Можно ещё что-нибудь изменить.",nofix:"Языковая помощь сейчас недоступна.",send:"Отправить",empty:"Сначала напиши ответ.",sent:"Отправлено!",edit:"Изменить ответ",wait:"Ждём",polish:"Перемешиваем ответы и исправляем ошибки …",which:"Какой ответ настоящий?",own:"Твой собственный ответ",voted:"Выбор сделан. Его ещё можно изменить.",truth:"Правда",lie:"Придумано игроком",got:"Выбрали",nobody:"Никто",next:"Следующий раунд",finish:"К результатам",skip:"Больше не ждать",hostNext:"Следующий раунд начнёт ведущий.",final:"Итоги",again:"Сыграть ещё",won:"побеждает!",tie:"Ничья!",late:"Раунд уже идёт. Ты присоединишься в следующем.",quit:"Выйти",sure:"Точно?",hostGone:"Ведущий сейчас не на связи. Игра должна быть открыта на его телефоне.",rawWarn:"Языковая помощь недоступна. Ответы показаны как написаны.",full:`К сожалению, комната заполнена.`,more:"и ещё",closed:"Ведущий закрыл комнату.",soloHint:"Пробная игра против трёх ботов. Они отвечают настоящими ответами на другие вопросы.",kick:"Удалить игрока",kickH:"Игрок сразу выбывает и теряет очки. По ссылке он может войти заново.",kickB:"Удалить",done:"Готово",off:"не в сети",pts:"Очки",kicked:"Ведущий удалил тебя из комнаты.",exp:"удалённый игрок",log:"Все раунды ещё раз",few:"Пока слишком мало ответов.",load:"Не удалось загрузить вопросы. Обнови страницу."}};
 const CAT={"Begriffe":"Термины","Wörter der Welt":"Слова мира","Geschichte":"История","Berühmte Leute":"Знаменитости","Tiere":"Животные","Erfindungen und Wissenschaft":"Изобретения и наука","Kurioses":"Курьёзы","Mathe":"Математика","Geschichten zum Zuendeschreiben":"Допиши историю"};
 // ---------- Helfer ----------
 const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -193,7 +195,7 @@ async function connect(){
 const setHash=c=>{if(FB)try{history.replaceState(null,"",location.pathname+(c?"#r-"+c.toLowerCase():""))}catch{}};
 const linkCode=()=>/^#r-([a-z]{4})$/i.exec(location.hash)?.[1].toUpperCase();
 function leave(){if(FB&&fRef){const f=me?.host?fRef.parent:fRef;fbLeave();f.remove().catch(()=>{})}
-  me=S=H=null;busy=false;st.del("session");setHash("");publish();draw()}
+  me=S=H=null;busy=kickOpen=false;st.del("session");setHash("");publish();draw()}
 // Ein Einladungslink gewinnt immer gegen einen alten, gemerkten Raum. Wer schon einen Namen hat, ist sofort drin.
 function followLink(){const c=linkCode();if(!FB||!room||!c||me?.code===c)return;
   if(me){leave();setHash(c)}sig="";draw();if(st.get("name"))act.join()}
@@ -210,13 +212,20 @@ function publish(){
 // ---------- Gastgeber ----------
 const online=()=>{const m=new Map();if(me.host)m.set(me.id,{id:me.id,n:me.name,i:me.av,l:lang,...mine});
   if(me.solo)["Karl Käfer","Olga","Baron B."].forEach((n,i)=>m.set("bot"+i,{id:"bot"+i,n,i:[25,18,60][i],l:lang,bot:1}));
-  else for(const p of peers)if(p.g===me.code&&/^[a-z]{6}$/.test(p.id)&&p.id!==me.id)m.set(p.id,{id:p.id,n:str(p.n,16)||"?",i:Number.isInteger(p.i)?p.i&63:8,l:p.l==="ru"?"ru":"de",r:p.r,a:p.a,v:p.v,c:p.c,u:p.u});
+  else for(const p of peers)if(p.g===me.code&&/^[a-z]{6}$/.test(p.id)&&p.id!==me.id&&!S?.ko?.includes(p.id))m.set(p.id,{id:p.id,n:str(p.n,16)||"?",i:Number.isInteger(p.i)?p.i&63:8,l:p.l==="ru"?"ru":"de",r:p.r,a:p.a,v:p.v,c:p.c,u:p.u});
   return m};
 const save=()=>{fit();st.set("session",{me,S,H,mine,at:Date.now()});publish();draw()};
 // Präsenz fasst 4 KiB: notfalls die längsten Texte kürzen
 function fit(){if(FB)return;const size=()=>new TextEncoder().encode(JSON.stringify(S)).length;let n=0;
   while(size()>3700&&n++<300){let b=null;for(const o of S.tx||[])if(o)for(const k in o)if(!b||o[k].length>b[0][b[1]].length)b=[o,k];if(!b)break;b[0][b[1]]=b[0][b[1]].slice(0,-6).replace(/…$/,"")+"…"}}
-function newGame(){S.pl.forEach(p=>{p.s=0;p.f=0});S.n=0;H.last=null;pickRound()}
+function newGame(){S.pl.forEach(p=>{p.s=0;p.f=0});S.n=0;H.last=null;H.log=[];delete S.log;pickRound()}
+// Gastgeber wirft einen Spieler raus, in jeder Phase. Sein Handy merkt es an S.ko.
+function kick(id){
+  const at=S.pl.findIndex(p=>p.id===id);if(at<0||id===me.id)return;
+  if(H.last===id)H.last=at?S.pl[at-1].id:null;
+  (S.ko||(S.ko=[])).push(id);S.pl.splice(at,1);S.in=S.in.filter(i=>i!==id);S.done=S.done.filter(i=>i!==id);delete H.ans[id];delete H.votes[id];
+  if(S.p==="pick"&&S.pk===id)H.until=0;
+  save();hostTick()}
 const cats=()=>[...new Set(QS.map(q=>q.kategorie))];
 // S.cat = turn (reihum wählen), rand (automatisch) oder host (nur Probespiel)
 function pickRound(){
@@ -244,7 +253,7 @@ function nextRound(cat,by){
     S.in.filter(i=>i.startsWith("bot")).forEach((b,i)=>{H.ans[b]={d:o[i].antwort_de,u:o[i].antwort_ru}});S.done=Object.keys(H.ans)}
   save()}
 async function toVote(){
-  const ids=S.in.filter(i=>H.ans[i]);if(!ids.length)return toast(t("few"));
+  let ids=S.in.filter(i=>H.ans[i]);if(!ids.length)return toast(t("few"));
   S.p="polish";save();const r=S.r,q=Q(S.q),raw=ids.filter(i=>H.ans[i].w);let fail=false;
   const on0=online(),L=i=>H.ans[i].w?/[а-яё]/i.test(H.ans[i].w)?"u":"d":(on0.get(i)?.l||lang)==="ru"?"u":"d";
   // Alle Antworten gehen zusammen durch die Sprachhilfe, auch schon korrigierte: So klingen sie einheitlich.
@@ -254,6 +263,7 @@ async function toVote(){
   if(all.length){try{const f=await polish(all.map(i=>H.ans[i].w||H.ans[i][L(i)]),q);all.forEach((i,k)=>H.ans[i]=f[k])}
     catch{if(raw.length)raw.forEach(i=>H.ans[i]={d:H.ans[i].w,u:H.ans[i].w}),fail=true,S&&(S.raw=1)}}
   if(!S||S.r!==r||S.p!=="polish")return;
+  ids=ids.filter(i=>!S.ko?.includes(i));
   // Alle Antworten haben dieselben Sprachen, sonst verrät der Sprachwechsel die echte.
   const used=new Set([...online().values()].map(p=>p.l==="ru"?"u":"d")),ks=fail?[gl]:FB?["d","u"]:[...used],pick=o=>Object.fromEntries(ks.map(k=>[k,tidy(o[k])]));
   S.gl=ks.includes(gl)?gl:ks[0];
@@ -263,7 +273,11 @@ async function toVote(){
 function reveal(){
   const g={};S.pl.forEach(p=>g[p.id]=0);
   for(const[i,v]of Object.entries(H.votes)){const a=S.au[v];if(a==="T")g[i]=(g[i]||0)+2;else{g[a]=(g[a]||0)+1;const p=S.pl.find(p=>p.id===a);if(p)p.f++}}
-  S.pl.forEach(p=>p.s+=g[p.id]);S.rv=H.votes;S.gain=g;S.p="reveal";save()}
+  S.pl.forEach(p=>p.s+=g[p.id]);S.rv=H.votes;S.gain=g;S.p="reveal";
+  // Rückblick: Namen statt Kennungen, damit er auch stimmt, wenn jemand geht. Im Artifact ist dafür kein Platz.
+  const nm=i=>S.pl.find(p=>p.id===i)?.n||"";
+  if(FB)(H.log||(H.log=[])).push({q:S.q,gl:S.gl,tx:S.tx,a:S.au.map(i=>i==="T"?null:nm(i)),w:S.au.map((_,k)=>Object.keys(S.rv).filter(i=>S.rv[i]===k).map(nm))});
+  save()}
 function hostTick(){
   let ch=false;const on=online();
   for(const p of on.values()){const o=S.pl.find(x=>x.id===p.id);if(!o){if(S.pl.length<MAX){S.pl.push({id:p.id,n:p.n,v:p.i,s:0,f:0});ch=true}}else if(o.n!==p.n||o.v!==p.i){o.n=p.n;o.v=p.i;ch=true}}
@@ -276,7 +290,7 @@ function hostTick(){
       if(p.r===S.r&&!p.bot&&S.in.includes(p.id)){const a=p.a,c=a&&typeof a==="object"?(str(a.w,LEN)?{w:str(a.w,LEN)}:str(a.d,TL)&&str(a.u,TL)?{d:str(a.d,TL),u:str(a.u,TL)}:null):null;
         if(c&&JSON.stringify(c)!==JSON.stringify(H.ans[p.id])){H.ans[p.id]=c;ch=true}}}
     const d=S.in.filter(i=>H.ans[i]);if(d.length!==S.done.length){S.done=d;ch=true}
-    if(S.in.length>1&&d.length===S.in.length)return toVote()}
+    if((S.in.length>1||S.ko)&&d.length&&d.length===S.in.length)return toVote()}
   else if(S.p==="vote"){
     for(const p of on.values())if(p.r===S.r&&S.in.includes(p.id)&&Number.isInteger(p.v)&&S.au[p.v]&&S.au[p.v]!==p.id&&H.votes[p.id]!==p.v){H.votes[p.id]=p.v;ch=true}
     const d=S.in.filter(i=>i in H.votes);if(d.length!==S.done.length){S.done=d;ch=true}
@@ -287,7 +301,8 @@ function tick(){
   if(!me)return draw();if(me.solo)return;
   if(me.host)return hostTick();
   const h=peers.filter(p=>p.g===me.code&&p.h&&p.s&&Array.isArray(p.s.pl)).pop();
-  if(h){lastHost=Date.now();S=h.s;if(Number.isInteger(S.q))mark(S.q);
+  if(h){lastHost=Date.now();S=h.s;if(S.ko?.includes(me.id)){leave();st.del("pid");return toast(t("kicked"))}
+    if(Number.isInteger(S.q))mark(S.q);
     if(S.r!==mine.r){mine={r:S.r,a:null,v:null};editing=true;fixedAs=null;st.del("draft");publish()}
     st.set("session",{me,mine,at:Date.now()})}
   draw()}
@@ -300,15 +315,22 @@ function draw(){
   const gone=me&&!me.host&&S&&!peers.some(p=>p.g===me.code&&p.h);
   $("people").innerHTML=S&&S.p!=="end"&&S.p!=="lobby"?`<ul class="ppl${S.pl.length>8?" many":""}">${S.pl.map((p,i)=>`<li>${face(p.v,p.f)}<span>${esc(p.n)} <b>${+p.s||0}</b></span>${(S.done||[]).includes(p.id)&&/write|vote/.test(S.p)?'<span class="ok">✓</span>':""}</li>`).join("")}</ul>`:"";
   bar(gone);
-  const s=JSON.stringify([lang,!!me,S&&[S.p,S.r,S.p==="lobby"?[S.pl,S.cat,S.tot]:0,S.tx,S.pl.length>=MAX],mine,editing,busy,QS.length,!me&&[!!room,roomBad],!S&&me&&Date.now()-searchFrom>9000,S&&S.in&&S.in.includes(me?.id)]);
+  const s=JSON.stringify([lang,!!me,S&&[S.p,S.r,S.p==="lobby"?[S.pl,S.cat,S.tot]:0,S.tx,S.pl.length>=MAX,/end|reveal/.test(S.p)?S.pl.length:0],mine,editing,busy,QS.length,!me&&[!!room,roomBad],!S&&me&&Date.now()-searchFrom>9000,S&&S.in&&S.in.includes(me?.id)]);
   if(s===sig)return;sig=s;$("main").innerHTML=view();bind()}
+let kickOpen=false,kickArm="";
 function bar(gone){
   let h="";
   if(me&&S&&/write|vote/.test(S.p)){const w=S.in.filter(i=>!S.done.includes(i)).map(i=>S.pl.find(p=>p.id===i)?.n).filter(Boolean);
     if(w.length)h+=`<p>${t("wait")}: ${esc(w.slice(0,8).join(", "))}${w.length>8?` ${t("more")} ${w.length-8}`:""}</p>`;
     if(me.host&&!me.solo&&S.done.length>(S.p==="write"?1:0))h+=`<button class="alt" data-do="skip">${t("skip")}</button>`}
+  if(me?.host&&!me.solo&&S?.pl.length>1){const on=online();
+    h+=kickOpen?`<div class="card kick"><h3>${t("kick")}</h3><p class="hint">${t("kickH")}</p><ul class="rank">${S.pl.filter(p=>p.id!==me.id).map(p=>`<li>${face(p.v)}<span>${esc(p.n)}<small>${on.has(p.id)?"":t("off")+", "}${t("pts")}: ${+p.s||0}</small></span><button class="alt" data-kick="${esc(p.id)}">${kickArm===p.id?t("sure"):t("kickB")}</button></li>`).join("")}</ul></div><button class="alt" data-do="kicks">${t("done")}</button>`:`<button class="alt" data-do="kicks">${t("kick")}</button>`}
   if(gone)h+=`<p><strong>${t("hostGone")}</strong></p>`;
   if($("bar").innerHTML!==h)$("bar").innerHTML=h}
+// Texte der Antworten: entweder alle in der eigenen Sprache oder alle in der Sprache der Runde
+const texts=(a,gl,q)=>{const own=lang==="ru"?"u":"d",k=!a||a.every(o=>!o||o[own])?own:gl;return i=>{const o=a[i];return o?o[k]||"":tidy(k==="u"?q.antwort_ru:q.antwort_de)}};
+function logView(l,n){const q=Q(l.q);if(!q)return"";const tx=texts(l.tx,l.gl,q);
+  return `<details class="card"><summary>${n+1}. ${esc(lang==="ru"?q.frage_ru:q.frage_de)}</summary>${l.a.map((a,i)=>[a,i]).sort((x,y)=>(y[0]===null)-(x[0]===null)).map(([a,i])=>`<div class="opt ${a===null?"true":""}">${a===null?`<strong>${t("truth")}</strong><br>`:""}${esc(tx(i))}${a===null?"":`<small>${t("lie")} ${esc(a||t("exp"))}</small>`}<small>${t("got")}: ${esc(l.w[i].join(", ")||t("nobody"))}</small></div>`).join("")}</details>`}
 function view(){
   if(!me){const h=linkCode();
     return `<h1>${t("title")}</h1><p>${t("sub")}</p><div class="cast">${[0,11,37,63].map((c,i)=>face(c,[1,5,0,8][i])).join("")}</div>
@@ -324,18 +346,18 @@ ${room?"":`<p class="hint">${roomBad?t(FB?"offWeb":"offline"):t("connecting")}</
 <div class="card"><h3>${t("code")}</h3><div class="code">${esc(me.code)}</div>${qr()}<button class="alt" data-do="copy">${t(FB&&navigator.share?"share":"copy")}</button></div>
 <div class="card"><ul class="rank">${S.pl.map(p=>`<li>${face(p.v)}<span>${esc(p.n)}</span></li>`).join("")}</ul>${me.host?`<button data-do="start" ${S.pl.length<2?"disabled":""}>${t("start")}</button>${S.pl.length<2?`<p class="hint">${t("need2")}</p>`:""}`:`<p>${t("waitStart")}</p>`}</div>`;
   if(S.p==="end"){const r=S.pl.map((p,i)=>({...p,i})).sort((a,b)=>b.s-a.s),tie=r[1]&&r[1].s===r[0].s;
-    return `<h1>${tie?t("tie"):esc(r[0].n)+" "+t("won")}</h1><div class="card"><h3>${t("final")}</h3><ol class="rank">${r.map(p=>`<li>${face(p.v,p.f)}<span>${esc(p.n)}</span><b>${+p.s}</b></li>`).join("")}</ol></div>${me.host?`<button data-do="again">${t("again")}</button>`:""}`}
+    return `<h1>${tie?t("tie"):esc(r[0].n)+" "+t("won")}</h1><div class="card"><h3>${t("final")}</h3><ol class="rank">${r.map(p=>`<li>${face(p.v,p.f)}<span>${esc(p.n)}</span><b>${+p.s}</b></li>`).join("")}</ol></div>${me.host?`<button data-do="again">${t("again")}</button>`:""}${S.log?.length?`<h2>${t("log")}</h2>${S.log.map(logView).join("")}`:""}`}
   if(S.p==="pick"){const i=S.pl.findIndex(p=>p.id===S.pk),p=S.pl[i]||{},yo=S.pk===me.id;
     return `<div class="card pickc"><p class="hint">${t("round")} ${S.n+1} ${t("of")} ${+S.tot}</p>${face(p.v,p.f)}<h2>${yo?t("youPick"):esc(p.n)+" "+t("picks")}</h2>${yo?`<div class="cats">${cats().map((c,i)=>`<button class="alt" data-c="${i}">${esc(catName(c))}</button>`).join("")}</div><button data-c="-1">${t("sur")}</button>`:""}${me.solo?"":`<p class="hint">${t("pickHint")}</p>`}</div>`}
   const q=Q(S.q);if(!q)return `<div class="card"><p>${t("load")}</p></div>`;
-  const own=lang==="ru"?"u":"d",k=!S.tx||S.tx.every(o=>!o||o[own])?own:S.gl,tx=i=>{const o=S.tx[i];return o?o[k]||"":tidy(k==="u"?q.antwort_ru:q.antwort_de)};
+  const tx=texts(S.tx,S.gl,q);
   let h=`<div class="card"><p class="hint">${t("round")} ${+S.n} ${t("of")} ${+S.tot}, ${esc(catName(q.kategorie))}${S.by&&S.p==="write"&&!me.solo?`<br>${t("chose")}: ${esc(S.pl.find(p=>p.id===S.by)?.n)}`:""}</p><h2 class="${q.frage_de.length>120?"story":""}">${esc(lang==="ru"?q.frage_ru:q.frage_de)}</h2>${/^Geschichten/.test(q.kategorie)?`<p><strong>${t("ask")}</strong></p>`:""}</div>`;
   const inn=S.in.includes(me.id);
   if(S.p==="write"){if(editing||!mine.a)h+=`<div class="card"><label for="ans">${t("your")}</label><textarea id="ans" maxlength="${LEN}" placeholder="${t(/^Geschichten/.test(q.kategorie)?"phs":"ph")}" ${busy?"disabled":""}>${esc(st.get("draft")||"")}</textarea><p class="hint" id="note">${t(FB&&!ai?"plain":"any")}${FB&&ai?" "+t("google"):""}</p>${ai?`<button class="alt" data-do="fix" ${busy?"disabled":""}>${busy?t("fixing"):t("fix")}</button>`:""}<button data-do="send" ${busy?"disabled":""}>${t("send")}</button></div>${me.solo&&S.n===1?`<p class="hint">${t("soloHint")}</p>`:""}`;
     else h+=`<div class="card"><h3>${t("sent")}</h3><p>${esc(st.get("draft")||"")}</p><button class="alt" data-do="edit">${t("edit")}</button></div>`}
   if(S.p==="polish")h+=`<div class="card"><p>${t("polish")}</p></div>`;
   if(S.p==="vote"){if(!inn)h+=`<p>${t("late")}</p>`;h+=`<h2>${t("which")}</h2>${S.raw&&!FB?`<p class="hint">${t("rawWarn")}</p>`:""}`+S.au.map((a,i)=>`<button class="opt" data-v="${i}" aria-pressed="${mine.v===i}" ${a===me.id||!inn?"disabled":""}>${esc(tx(i))}${a===me.id?`<small>${t("own")}</small>`:""}</button>`).join("")+(mine.v!==null?`<p>${t("voted")}</p>`:"")}
-  if(S.p==="reveal"){const nm=i=>S.pl.find(p=>p.id===i)?.n||"?";
+  if(S.p==="reveal"){const nm=i=>S.pl.find(p=>p.id===i)?.n||t("exp");
     h+=S.au.map((a,i)=>{const w=Object.keys(S.rv).filter(x=>S.rv[x]===i).map(nm),pi=S.pl.findIndex(p=>p.id===a);return `<div class="opt ${a==="T"?"true":""}">${a==="T"?`<strong>${t("truth")}</strong><br>`:""}${esc(tx(i))}${a==="T"?"":`<div class="by">${face(S.pl[pi]?.v,S.pl[pi]?.f)}<span>${t("lie")} ${esc(nm(a))}</span></div>`}<small>${t("got")}: ${esc(w.join(", ")||t("nobody"))}</small></div>`}).join("")
     +`<div class="card"><ol class="rank">${S.pl.map((p,i)=>({...p,i})).sort((a,b)=>b.s-a.s).map(p=>`<li>${face(p.v,p.f)}<span>${esc(p.n)}</span>+${+S.gain[p.id]||0} <b>${+p.s}</b></li>`).join("")}</ol></div>`
     +(me.host?`<button data-do="next">${S.n>=S.tot?t("finish"):t("next")}</button>`:`<p>${t("hostNext")}</p>`)}
@@ -361,7 +383,8 @@ const act={
   join(){const c=$("code").value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c))return toast(t("needCode"));enter({code:c})},
   copy(){if(FB&&navigator.share)return navigator.share({text:`${t("title")}: ${t("inv")} ${me.code}`,url:PAGE_URL+"#r-"+me.code.toLowerCase()}).catch(()=>{});navigator.clipboard.writeText(`${t("title")}: ${t("inv")} ${me.code}${PAGE_URL?"\n"+PAGE_URL+"#r-"+me.code.toLowerCase():""}`).then(()=>toast(t("copied")),()=>toast(t("nocopy")))},
   start:()=>newGame(),again:()=>newGame(),
-  next(){if(S.n>=S.tot){S.p="end";save()}else pickRound();scrollTo(0,0)},
+  next(){if(S.n>=S.tot){S.p="end";S.log=H.log;save()}else pickRound();scrollTo(0,0)},
+  kicks(){kickOpen=!kickOpen;kickArm="";draw()},
   skip(){S.p==="write"?toVote():reveal()},
   edit(){editing=true;draw()},
   async fix(){const w=str($("ans").value,LEN);if(!w)return toast(t("empty"));busy=true;const r=S.r;draw();
@@ -373,6 +396,8 @@ const act={
 function commit(){if(me.host)return hostTick(),me&&S&&save();st.set("session",{me,mine,at:Date.now()});publish();draw()}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;
   if(b.dataset.kind||b.dataset.col){av=b.dataset.kind?+b.dataset.kind*8+(av&7):(av>>3)*8+ +b.dataset.col;st.set("av",av);const cd=$("code").value;sig="";draw();$("code").value=cd;document.querySelector(b.dataset.kind?`[data-kind="${b.dataset.kind}"]`:`[data-col="${b.dataset.col}"]`).focus();return}
+  if(b.dataset.kick){const id=b.dataset.kick;if(kickArm===id){kickArm="";kickOpen=false;return kick(id)}
+    kickArm=id;setTimeout(()=>{if(kickArm===id){kickArm="";draw()}},3500);return draw()}
   if(b.dataset.mode){S.cat=b.dataset.mode;st.set("mode",S.cat);return save()}
   if(b.dataset.do)return act[b.dataset.do]();
   if(b.dataset.c){mine={...mine,r:S.r,c:+b.dataset.c};document.querySelectorAll("[data-c]").forEach(x=>x.disabled=true);return commit()}
