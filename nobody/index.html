@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Unbounded:wght@700&display=swap">
 <script src="../config.js"></script>
 <script src="qr.js"></script>
+<script src="ki.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-database-compat.js"></script>
@@ -44,6 +45,7 @@ h2.story{font:500 19px/1.45 Rubik,system-ui,sans-serif}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .cast{display:flex;margin:10px -4px 0}.cast svg{flex:1;height:auto}
 .ppl{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;padding:0;list-style:none}
+.ppl.many{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.ppl.many li{flex:none}
 .ppl li{display:flex;align-items:center;gap:6px;background:var(--card);color:var(--ink);border-radius:14px;padding:4px 12px 4px 6px;font-size:15px}
 .ppl svg,.opt svg,.rank svg{width:46px;height:34px;flex:none}
 .ppl .ok{color:var(--mint);font-weight:700}
@@ -56,7 +58,7 @@ button.opt[aria-pressed=true]{background:var(--btn);color:var(--bt)}
 .rank{list-style:none;margin:0;padding:0}.rank li{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:18px}
 .rank li+li{border-top:1px solid var(--soft)}.rank span{flex:1;overflow-wrap:anywhere}
 .hint{font-size:15px}
-#toast{position:fixed;left:16px;right:16px;top:12px;z-index:9;max-width:560px;margin:auto;background:#2b1233;color:#fff;border:2px solid #fff;border-radius:14px;padding:12px 16px}
+#toast{pointer-events:none;position:fixed;left:16px;right:16px;top:12px;z-index:9;max-width:560px;margin:auto;background:#2b1233;color:#fff;border:2px solid #fff;border-radius:14px;padding:12px 16px}
 [hidden]{display:none!important}
 </style></head><body>
 <div id="app"><header><b id="where"></b><button class="mini" id="lang" type="button"></button><button class="mini alt" id="quit" type="button" hidden></button></header><div id="people"></div><main id="main"></main><div id="bar"></div></div>
@@ -67,11 +69,11 @@ const PAGE_URL=window.MAUER_CONFIG?location.origin+location.pathname:"https://cl
 const T={de:{title:"Niemand ist perfekt",sub:"Erfinde eine Antwort. Täusche die anderen. Finde die Wahrheit.",name:"Dein Name",fig:"Deine Figur",colr:"Farbe",create:"Neuen Raum öffnen",join:"Beitreten",code:"Raumcode",solo:"Allein ausprobieren",how:"So geht’s",rules:"Alle lesen dieselbe kuriose Frage und erfinden eine glaubwürdige Antwort. Dann tippt jeder, welche echt ist. Richtig getippt: 2 Punkte. Für jeden, der auf deine Lüge hereinfällt: 1 Punkt, und deine Nase wächst.",
 needName:"Schreib zuerst deinen Namen.",needCode:"Der Raumcode hat 4 Buchstaben.",room:"Raum",copy:"Einladung kopieren",share:"Einladung schicken",scan:"Mit der Handykamera scannen und mitspielen.",copied:"Einladung kopiert.",nocopy:"Kopieren ging nicht. Sag den anderen den Code.",inv:"Spiel mit! Raumcode",waitStart:"Gleich geht es los. Der Gastgeber startet das Spiel.",rounds:"Runden",cat:"Woher kommen die Fragen?",turn:"Kategorie wählen",turnH:"Vor jeder Runde wählt reihum ein anderer Spieler.",rand:"Automatisch",randH:"Das Spiel mischt alle Kategorien bunt durch.",youPick:"Du wählst die Kategorie!",picks:"wählt die nächste Kategorie …",sur:"Überraschung",pickHint:"Ohne Wahl entscheidet nach 20 Sekunden der Zufall.",chose:"Gewählt von",start:"Spiel starten",need2:"Es braucht mindestens 2 Spieler.",
 searching:"Raum wird gesucht …",notfound:"Diesen Raum finde ich noch nicht. Ist der Code richtig und das Spiel beim Gastgeber offen?",offline:"Gemeinsame Räume gehen hier nicht. Öffne das Spiel über den Einladungslink und melde dich bei Claude an. Allein ausprobieren geht trotzdem.",offWeb:"Keine Verbindung. Prüfe das Internet und lade die Seite neu.",connecting:"Verbindung wird aufgebaut …",
-round:"Runde",of:"von",your:"Deine erfundene Antwort",ask:"Wie endet die Geschichte?",phs:"So endet die Geschichte …",ph:"Klingt echt, ist aber gelogen …",any:"Schreib auf Deutsch oder Russisch. Fehler sind egal.",plain:"Schreibt am besten alle in derselben Sprache.",fix:"Sprache glätten",fixing:"Wird geglättet …",fixed:"Geglättet. Du kannst noch etwas ändern.",nofix:"Die Sprachhilfe ist gerade nicht erreichbar.",send:"Abgeben",empty:"Schreib erst eine Antwort.",sent:"Abgegeben!",edit:"Noch einmal ändern",wait:"Warten auf",polish:"Die Antworten werden gemischt und sprachlich geglättet …",which:"Welche Antwort ist echt?",own:"Deine eigene Antwort",voted:"Getippt. Du kannst deine Wahl noch ändern.",truth:"Die Wahrheit",lie:"Erfunden von",got:"Darauf getippt",nobody:"Niemand",next:"Nächste Runde",finish:"Zum Ergebnis",skip:"Nicht länger warten",hostNext:"Der Gastgeber startet die nächste Runde.",final:"Endstand",again:"Noch ein Spiel",won:"gewinnt!",tie:"Unentschieden!",late:"Die Runde läuft schon. Bei der nächsten bist du dabei.",quit:"Verlassen",sure:"Wirklich?",hostGone:"Der Gastgeber ist gerade nicht verbunden. Sein Handy muss das Spiel offen haben.",rawWarn:"Sprachhilfe nicht erreichbar. Antworten erscheinen wie geschrieben.",full:"Der Raum ist voll (8 Spieler).",soloHint:"Probespiel gegen drei Bots. Sie antworten mit echten Antworten auf andere Fragen.",few:"Noch zu wenige Antworten.",load:"Die Fragen konnten nicht geladen werden. Lade die Seite neu."},
+round:"Runde",of:"von",your:"Deine erfundene Antwort",ask:"Wie endet die Geschichte?",phs:"So endet die Geschichte …",ph:"Klingt echt, ist aber gelogen …",any:"Schreib auf Deutsch oder Russisch. Fehler sind egal.",google:"Korrigiert wird mit Google-KI.",plain:"Schreibt am besten alle in derselben Sprache.",fix:"Korrigieren und übersetzen",fixing:"Wird korrigiert …",fixed:"Korrigiert. Du kannst noch etwas ändern.",nofix:"Die Sprachhilfe ist gerade nicht erreichbar.",send:"Abgeben",empty:"Schreib erst eine Antwort.",sent:"Abgegeben!",edit:"Noch einmal ändern",wait:"Warten auf",polish:"Die Antworten werden gemischt und sprachlich geglättet …",which:"Welche Antwort ist echt?",own:"Deine eigene Antwort",voted:"Getippt. Du kannst deine Wahl noch ändern.",truth:"Die Wahrheit",lie:"Erfunden von",got:"Darauf getippt",nobody:"Niemand",next:"Nächste Runde",finish:"Zum Ergebnis",skip:"Nicht länger warten",hostNext:"Der Gastgeber startet die nächste Runde.",final:"Endstand",again:"Noch ein Spiel",won:"gewinnt!",tie:"Unentschieden!",late:"Die Runde läuft schon. Bei der nächsten bist du dabei.",quit:"Verlassen",sure:"Wirklich?",hostGone:"Der Gastgeber ist gerade nicht verbunden. Sein Handy muss das Spiel offen haben.",rawWarn:"Sprachhilfe nicht erreichbar. Antworten erscheinen wie geschrieben.",full:`Der Raum ist leider voll.`,more:"und noch",closed:"Der Gastgeber hat den Raum geschlossen.",soloHint:"Probespiel gegen drei Bots. Sie antworten mit echten Antworten auf andere Fragen.",few:"Noch zu wenige Antworten.",load:"Die Fragen konnten nicht geladen werden. Lade die Seite neu."},
 ru:{title:"Никто не идеален",sub:"Придумай ответ. Обмани остальных. Найди правду.",name:"Твоё имя",fig:"Твой персонаж",colr:"Цвет",create:"Открыть новую комнату",join:"Войти",code:"Код комнаты",solo:"Попробовать одному",how:"Как играть",rules:"Все читают один и тот же странный вопрос и придумывают правдоподобный ответ. Потом каждый угадывает, какой ответ настоящий. Угадал: 2 очка. За каждого, кто поверил твоей выдумке: 1 очко, и твой нос растёт.",
 needName:"Сначала напиши своё имя.",needCode:"Код комнаты состоит из 4 букв.",room:"Комната",copy:"Скопировать приглашение",share:"Отправить приглашение",scan:"Наведи камеру телефона на код и играй с нами.",copied:"Приглашение скопировано.",nocopy:"Не удалось скопировать. Просто назови код остальным.",inv:"Играй с нами! Код комнаты",waitStart:"Скоро начнём. Игру запускает ведущий.",rounds:"Раунды",cat:"Откуда берутся вопросы?",turn:"Выбирать категорию",turnH:"Перед каждым раундом выбирает следующий игрок.",rand:"Автоматически",randH:"Игра сама перемешает все категории.",youPick:"Ты выбираешь категорию!",picks:"выбирает следующую категорию …",sur:"Сюрприз",pickHint:"Если не выбрать за 20 секунд, решит случай.",chose:"Выбор игрока",start:"Начать игру",need2:"Нужно минимум 2 игрока.",
 searching:"Ищем комнату …",notfound:"Комната пока не найдена. Проверь код и открыта ли игра у ведущего.",offline:"Общие комнаты здесь недоступны. Открой игру по ссылке из приглашения и войди в Claude. Попробовать одному можно и так.",offWeb:"Нет соединения. Проверь интернет и обнови страницу.",connecting:"Подключаемся …",
-round:"Раунд",of:"из",your:"Твой выдуманный ответ",ask:"Чем закончилась история?",phs:"История кончается так …",ph:"Звучит как правда, но это выдумка …",any:"Пиши по-русски или по-немецки. Ошибки не страшны.",plain:"Лучше всем писать на одном языке.",fix:"Исправить язык",fixing:"Исправляем …",fixed:"Исправлено. Можно ещё что-нибудь изменить.",nofix:"Языковая помощь сейчас недоступна.",send:"Отправить",empty:"Сначала напиши ответ.",sent:"Отправлено!",edit:"Изменить ответ",wait:"Ждём",polish:"Перемешиваем ответы и исправляем ошибки …",which:"Какой ответ настоящий?",own:"Твой собственный ответ",voted:"Выбор сделан. Его ещё можно изменить.",truth:"Правда",lie:"Придумано игроком",got:"Выбрали",nobody:"Никто",next:"Следующий раунд",finish:"К результатам",skip:"Больше не ждать",hostNext:"Следующий раунд начнёт ведущий.",final:"Итоги",again:"Сыграть ещё",won:"побеждает!",tie:"Ничья!",late:"Раунд уже идёт. Ты присоединишься в следующем.",quit:"Выйти",sure:"Точно?",hostGone:"Ведущий сейчас не на связи. Игра должна быть открыта на его телефоне.",rawWarn:"Языковая помощь недоступна. Ответы показаны как написаны.",full:"Комната заполнена (8 игроков).",soloHint:"Пробная игра против трёх ботов. Они отвечают настоящими ответами на другие вопросы.",few:"Пока слишком мало ответов.",load:"Не удалось загрузить вопросы. Обнови страницу."}};
+round:"Раунд",of:"из",your:"Твой выдуманный ответ",ask:"Чем закончилась история?",phs:"История кончается так …",ph:"Звучит как правда, но это выдумка …",any:"Пиши по-русски или по-немецки. Ошибки не страшны.",google:"Исправляет ИИ от Google.",plain:"Лучше всем писать на одном языке.",fix:"Исправить и перевести",fixing:"Исправляем …",fixed:"Исправлено. Можно ещё что-нибудь изменить.",nofix:"Языковая помощь сейчас недоступна.",send:"Отправить",empty:"Сначала напиши ответ.",sent:"Отправлено!",edit:"Изменить ответ",wait:"Ждём",polish:"Перемешиваем ответы и исправляем ошибки …",which:"Какой ответ настоящий?",own:"Твой собственный ответ",voted:"Выбор сделан. Его ещё можно изменить.",truth:"Правда",lie:"Придумано игроком",got:"Выбрали",nobody:"Никто",next:"Следующий раунд",finish:"К результатам",skip:"Больше не ждать",hostNext:"Следующий раунд начнёт ведущий.",final:"Итоги",again:"Сыграть ещё",won:"побеждает!",tie:"Ничья!",late:"Раунд уже идёт. Ты присоединишься в следующем.",quit:"Выйти",sure:"Точно?",hostGone:"Ведущий сейчас не на связи. Игра должна быть открыта на его телефоне.",rawWarn:"Языковая помощь недоступна. Ответы показаны как написаны.",full:`К сожалению, комната заполнена.`,more:"и ещё",closed:"Ведущий закрыл комнату.",soloHint:"Пробная игра против трёх ботов. Они отвечают настоящими ответами на другие вопросы.",few:"Пока слишком мало ответов.",load:"Не удалось загрузить вопросы. Обнови страницу."}};
 const CAT={"Begriffe":"Термины","Wörter der Welt":"Слова мира","Geschichte":"История","Berühmte Leute":"Знаменитости","Tiere":"Животные","Erfindungen und Wissenschaft":"Изобретения и наука","Kurioses":"Курьёзы","Mathe":"Математика","Geschichten zum Zuendeschreiben":"Допиши историю"};
 // ---------- Helfer ----------
 const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -79,7 +81,7 @@ const st={get(k){try{return JSON.parse(localStorage.getItem("nip."+k))}catch{ret
 const rnd=n=>Math.floor(Math.random()*n),shuffle=a=>{for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
 const AB="ABCDEFGHKLMNPRSTUVWXYZ",mk=(n,c=AB)=>Array.from({length:n},()=>c[rnd(c.length)]).join("");
 const str=(v,n)=>typeof v==="string"?v.replace(/\s+/g," ").trim().slice(0,n):"";
-const MAX=8,LEN=120;
+const MAX=window.MAUER_CONFIG?.firebase?30:8,LEN=120;
 let lang=st.get("lang")||((navigator.language||"").startsWith("ru")?"ru":"de");
 const t=k=>T[lang][k];
 let QS=[],room=null,roomBad=false,ai=null,peers=[];
@@ -118,6 +120,14 @@ ${JSON.stringify(items)}`,{effort:"low",cache:false});
   if(!Array.isArray(out)||out.length!==items.length)throw{code:"invalid_json"};
   return out.map((o,i)=>({d:str(o?.de,LEN+30)||items[i],u:str(o?.ru,LEN+30)||items[i]}));
 }
+// Webversion: Google-KI über Firebase AI Logic. Ohne Schlüssel in ki.js bleibt der Knopf weg.
+async function webAI(){
+  const K=window.NIP_KI;if(!FB||!K?.siteKey)return null;
+  const V="https://www.gstatic.com/firebasejs/13.5.0/",[A,C,I]=await Promise.all(["app","app-check","ai"].map(x=>import(V+"firebase-"+x+".js")));
+  const app=A.initializeApp(FB,"ki");
+  C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(K.siteKey),isTokenAutoRefreshEnabled:true});
+  const m=I.getGenerativeModel(I.getAI(app,{backend:new I.GoogleAIBackend()}),{model:K.model,generationConfig:{responseMimeType:"application/json",temperature:.3}});
+  return{json:p=>Promise.race([m.generateContent(p).then(x=>JSON.parse(x.response.text())),new Promise((_,no)=>setTimeout(()=>no({code:"timeout"}),20000))])}}
 // ---------- Netz: Firebase (Webversion) ----------
 // Raum = eigenes "Spiel" nb-CODE unter den vorhandenen Regeln: Wer den Code kennt, wird Mitspieler (owners).
 const FB=window.MAUER_CONFIG?.firebase&&window.firebase?window.MAUER_CONFIG.firebase:null;
@@ -132,23 +142,41 @@ async function fbJoin(m,neu){
   if(neu)await fdb.ref("secret/"+g).set(g);
   await fdb.ref(base+"/owners/"+uid).set(g);
   fbLeave();
-  const all=fdb.ref(base+"/pub/p"),my=all.child(m.id),con=fdb.ref(".info/connected");
+  const pub=fdb.ref(base+"/pub"),my=m.host?pub.child("h"):pub.child("p/"+m.id),con=fdb.ref(".info/connected");
+  const read=x=>{if(!x||x.on!==true||typeof x.j!=="string")return[];try{return[JSON.parse(x.j)||{}]}catch{return[]}};
   const c=con.on("value",s=>{if(s.val()){my.child("on").onDisconnect().set(false);my.child("on").set(true).catch(()=>{})}});
-  const h=all.on("value",s=>{const v=s.val()||{};peers=Object.values(v).filter(x=>x&&x.on===true&&typeof x.j==="string").map(x=>{try{return JSON.parse(x.j)||{}}catch{return{}}});tick()},()=>{});
-  fRef=my;fOff=()=>{con.off("value",c);all.off("value",h);my.child("on").onDisconnect().cancel()};
+  // Mitspieler laden nur den Spielstand, der Gastgeber alle Antworten: So bleiben große Runden schnell.
+  const src=m.host?pub.child("p"):pub.child("h");let seen=false,gone=0;
+  const h=src.on("value",s=>{const v=s.val();
+    if(m.host)peers=Object.values(v||{}).flatMap(read);
+    else{peers=read(v);clearTimeout(gone);if(v)seen=true;else gone=setTimeout(()=>{leave();toast(t(seen?"closed":"notfound"))},seen?300:6000)}
+    tick()},()=>{});
+  fRef=my;fOff=()=>{clearTimeout(gone);con.off("value",c);src.off("value",h);my.child("on").onDisconnect().cancel()};
   publish()}
-function fbLeave(){if(fOff){fOff();fOff=null}fRef=null;peers=[]}
-let lastJ="";
+function fbLeave(){if(fOff){fOff();fOff=null}fRef=null;peers=[];lastJ=""}
+let lastJ="",oldRoom=null;
 // ---------- Netz: Präsenz im Artifact ----------
 async function connect(){
-  if(FB){try{await fbStart();room={};if(me&&!me.solo)await fbJoin(me).catch(noRoom)}catch(e){console.warn(e);roomBad=true}return draw()}
+  if(FB){try{await fbStart();room={};if(me&&!me.solo)await fbJoin(me,false).catch(noRoom);else{
+    // aus dem alten Raum abmelden, bevor es in den neuen geht
+    if(oldRoom)fdb.ref("g/nb-"+oldRoom.code+"/pub"+(oldRoom.host?"":"/p/"+oldRoom.id)).remove().catch(()=>{});
+    followLink()}}catch(e){console.warn(e);roomBad=true}return draw()}
   try{room=await window.claude?.use("room")}catch{}
   if(!room){roomBad=true;return draw()}
   const bad=()=>{room=null;roomBad=true;draw()};
   room.onPeers(({peers:p})=>{peers=p.slice().sort((a,b)=>a.updatedAt-b.updatedAt).map(x=>x.presence||{});tick()},bad);
   publish();draw();
 }
-function noRoom(){toast(t("notfound"));me=S=H=null;st.del("session");draw()}
+const setHash=c=>{if(FB)try{history.replaceState(null,"",location.pathname+(c?"#r-"+c.toLowerCase():""))}catch{}};
+const linkCode=()=>/^#r-([a-z]{4})$/i.exec(location.hash)?.[1].toUpperCase();
+function leave(){if(FB&&fRef){const f=me?.host?fRef.parent:fRef;fbLeave();f.remove().catch(()=>{})}
+  me=S=H=null;busy=false;st.del("session");setHash("");publish();draw()}
+// Ein Einladungslink gewinnt immer gegen einen alten, gemerkten Raum. Wer schon einen Namen hat, ist sofort drin.
+function followLink(){const c=linkCode();if(!FB||!room||!c||me?.code===c)return;
+  if(me){leave();setHash(c)}sig="";draw();if(st.get("name"))act.join()}
+addEventListener("hashchange",followLink);
+const pid=()=>{let p=st.get("pid");if(!/^[a-z]{6}$/.test(p)){p=mk(6,"abcdefghijklmnopqrstuvwxyz");st.set("pid",p)}return p};
+function noRoom(){leave();toast(t("notfound"))}
 function publish(){
   if(!room)return;
   if(FB){if(!fRef||!me||me.solo)return;const j=JSON.stringify({g:me.code,id:me.id,n:me.name,i:me.av,l:lang,...(me.host?{h:1,s:S}:mine)});
@@ -163,7 +191,7 @@ const online=()=>{const m=new Map();if(me.host)m.set(me.id,{id:me.id,n:me.name,i
   return m};
 const save=()=>{fit();st.set("session",{me,S,H,mine,at:Date.now()});publish();draw()};
 // Präsenz fasst 4 KiB: notfalls die längsten Texte kürzen
-function fit(){const size=()=>new TextEncoder().encode(JSON.stringify(S)).length;let n=0;
+function fit(){if(FB)return;const size=()=>new TextEncoder().encode(JSON.stringify(S)).length;let n=0;
   while(size()>3700&&n++<300){let b=null;for(const o of S.tx||[])if(o)for(const k in o)if(!b||o[k].length>b[0][b[1]].length)b=[o,k];if(!b)break;b[0][b[1]]=b[0][b[1]].slice(0,-6).replace(/…$/,"")+"…"}}
 function newGame(){S.pl.forEach(p=>{p.s=0;p.f=0});S.n=0;H.last=null;pickRound()}
 const cats=()=>[...new Set(QS.map(q=>q.kategorie))];
@@ -191,11 +219,15 @@ function nextRound(cat,by){
   save()}
 async function toVote(){
   const ids=S.in.filter(i=>H.ans[i]);if(!ids.length)return toast(t("few"));
-  S.p="polish";save();const r=S.r,q=Q(S.q),raw=ids.filter(i=>H.ans[i].w);
+  S.p="polish";save();const r=S.r,q=Q(S.q),raw=ids.filter(i=>H.ans[i].w);let fail=false;
+  // Sprache der Runde: worin die meisten geschrieben haben, bei Gleichstand die des Gastgebers
+  const on0=online(),ru=ids.map(i=>H.ans[i].w?/[а-яё]/i.test(H.ans[i].w):(on0.get(i)?.l||lang)==="ru").filter(Boolean).length,gl=ru*2===ids.length?(lang==="ru"?"u":"d"):ru*2>ids.length?"u":"d";
   if(raw.length){try{const f=await polish(raw.map(i=>H.ans[i].w),q);raw.forEach((i,k)=>H.ans[i]=f[k])}
-    catch{raw.forEach(i=>H.ans[i]={d:H.ans[i].w,u:H.ans[i].w});if(S)S.raw=1}}
+    catch{raw.forEach(i=>H.ans[i]={d:H.ans[i].w,u:H.ans[i].w});fail=true;if(S)S.raw=1}}
   if(!S||S.r!==r||S.p!=="polish")return;
-  const used=new Set([...online().values()].map(p=>p.l)),pick=o=>{const x={};if(used.has("de"))x.d=tidy(o.d);if(used.has("ru"))x.u=tidy(o.u);return x};
+  // Alle Antworten haben dieselben Sprachen, sonst verrät der Sprachwechsel die echte.
+  const used=new Set([...online().values()].map(p=>p.l==="ru"?"u":"d")),ks=fail?[gl]:FB?["d","u"]:[...used],pick=o=>Object.fromEntries(ks.map(k=>[k,tidy(o[k])]));
+  S.gl=ks.includes(gl)?gl:ks[0];
   S.au=shuffle([...ids,"T"]);S.tx=S.au.map(i=>i==="T"?null:pick(H.ans[i]));S.in=ids;S.done=[];S.p="vote";
   if(me.solo)ids.filter(i=>i.startsWith("bot")).forEach(b=>{let v;do v=rnd(S.au.length);while(S.au[v]===b);H.votes[b]=v;S.done.push(b)});
   save()}
@@ -205,7 +237,7 @@ function reveal(){
   S.pl.forEach(p=>p.s+=g[p.id]);S.rv=H.votes;S.gain=g;S.p="reveal";save()}
 function hostTick(){
   let ch=false;const on=online();
-  for(const p of on.values()){const o=S.pl.find(x=>x.id===p.id);if(!o){if(S.pl.length<MAX){S.pl.push({id:p.id,n:p.n,v:p.i,s:0,f:0});ch=true}}else if(o.n!==p.n){o.n=p.n;ch=true}}
+  for(const p of on.values()){const o=S.pl.find(x=>x.id===p.id);if(!o){if(S.pl.length<MAX){S.pl.push({id:p.id,n:p.n,v:p.i,s:0,f:0});ch=true}}else if(o.n!==p.n||o.v!==p.i){o.n=p.n;o.v=p.i;ch=true}}
   if(S.p==="lobby"&&!me.solo){const l=S.pl.filter(p=>on.has(p.id));if(l.length!==S.pl.length){S.pl=l;ch=true}}
   if(S.p==="pick"){const p=on.get(S.pk),cs=cats();
     if(p&&p.r===S.r&&Number.isInteger(p.c)&&p.c>=-1&&p.c<cs.length)return nextRound(p.c<0?"":cs[p.c],S.pk);
@@ -237,39 +269,40 @@ function draw(){
   $("quit").hidden=!me;$("quit").textContent=quitArm?t("sure"):t("quit");
   $("where").textContent=!me?"":me.solo?"":t("room")+" "+me.code;
   const gone=me&&!me.host&&S&&!peers.some(p=>p.g===me.code&&p.h);
-  $("people").innerHTML=S&&S.p!=="end"&&S.p!=="lobby"?`<ul class="ppl">${S.pl.map((p,i)=>`<li>${face(p.v,p.f)}<span>${esc(p.n)} <b>${+p.s||0}</b></span>${(S.done||[]).includes(p.id)&&/write|vote/.test(S.p)?'<span class="ok">✓</span>':""}</li>`).join("")}</ul>`:"";
+  $("people").innerHTML=S&&S.p!=="end"&&S.p!=="lobby"?`<ul class="ppl${S.pl.length>8?" many":""}">${S.pl.map((p,i)=>`<li>${face(p.v,p.f)}<span>${esc(p.n)} <b>${+p.s||0}</b></span>${(S.done||[]).includes(p.id)&&/write|vote/.test(S.p)?'<span class="ok">✓</span>':""}</li>`).join("")}</ul>`:"";
   bar(gone);
-  const s=JSON.stringify([lang,!!me,S&&[S.p,S.r,S.p==="lobby"?[S.pl,S.cat,S.tot]:0,S.tx],mine,editing,busy,QS.length,!me&&[!!room,roomBad],!S&&me&&Date.now()-searchFrom>9000,S&&S.in&&S.in.includes(me?.id)]);
+  const s=JSON.stringify([lang,!!me,S&&[S.p,S.r,S.p==="lobby"?[S.pl,S.cat,S.tot]:0,S.tx,S.pl.length>=MAX],mine,editing,busy,QS.length,!me&&[!!room,roomBad],!S&&me&&Date.now()-searchFrom>9000,S&&S.in&&S.in.includes(me?.id)]);
   if(s===sig)return;sig=s;$("main").innerHTML=view();bind()}
 function bar(gone){
   let h="";
   if(me&&S&&/write|vote/.test(S.p)){const w=S.in.filter(i=>!S.done.includes(i)).map(i=>S.pl.find(p=>p.id===i)?.n).filter(Boolean);
-    if(w.length)h+=`<p>${t("wait")}: ${esc(w.join(", "))}</p>`;
+    if(w.length)h+=`<p>${t("wait")}: ${esc(w.slice(0,8).join(", "))}${w.length>8?` ${t("more")} ${w.length-8}`:""}</p>`;
     if(me.host&&!me.solo&&S.done.length>(S.p==="write"?1:0))h+=`<button class="alt" data-do="skip">${t("skip")}</button>`}
   if(gone)h+=`<p><strong>${t("hostGone")}</strong></p>`;
   if($("bar").innerHTML!==h)$("bar").innerHTML=h}
 function view(){
-  if(!me){const h=/^#r-([a-z]{4})$/i.exec(location.hash);
+  if(!me){const h=linkCode();
     return `<h1>${t("title")}</h1><p>${t("sub")}</p><div class="cast">${[0,11,37,63].map((c,i)=>face(c,[1,5,0,8][i])).join("")}</div>
 <div class="card"><label for="name">${t("name")}</label><input id="name" maxlength="16" autocomplete="off" value="${esc(st.get("name")||"")}">
 <fieldset><legend>${t("fig")}</legend><div class="pick">${KIND.map((k,i)=>`<button type="button" data-kind="${i}" aria-pressed="${av>>3===i}" aria-label="${k[lang]}">${face(i*8+(av&7),1)}</button>`).join("")}</div><div class="pick col">${COL.map((c,i)=>`<button type="button" data-col="${i}" aria-pressed="${(av&7)===i}" aria-label="${t("colr")} ${i+1}"><i style="background:${c}"></i></button>`).join("")}</div></fieldset>
-<label for="code">${t("code")}</label><div class="row"><input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" value="${h?h[1].toUpperCase():""}"><button style="margin:0" data-do="join" ${room?"":"disabled"}>${t("join")}</button></div>
-<button data-do="create" ${room&&QS.length?"":"disabled"}>${t("create")}</button><button class="alt" data-do="solo" ${QS.length?"":"disabled"}>${t("solo")}</button>
+<label for="code">${t("code")}</label><div class="row"><input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" value="${h||""}"><button style="margin:0" data-do="join" ${room?"":"disabled"}>${t("join")}</button></div>
+<button ${h?`class="alt"`:""} data-do="create" ${room&&QS.length?"":"disabled"}>${t("create")}</button><button class="alt" data-do="solo" ${QS.length?"":"disabled"}>${t("solo")}</button>
 ${room?"":`<p class="hint">${roomBad?t(FB?"offWeb":"offline"):t("connecting")}</p>`}</div>
 <div class="card"><h3>${t("how")}</h3><p>${t("rules")}</p></div>`}
   if(!S)return `<div class="card"><h2>${t("searching")}</h2>${Date.now()-searchFrom>9000?`<p>${t("notfound")}</p>`:""}</div>`;
+  if(!S.pl.some(p=>p.id===me.id)&&S.pl.length>=MAX)return `<div class="card"><h2>${t("full")}</h2></div>`;
   if(S.p==="lobby")return `${me.host?`<div class="card"><h3>${t("cat")}</h3><div class="mode">${["turn","rand"].map(m=>`<button class="alt" data-mode="${m}" aria-pressed="${S.cat===m}">${t(m)}<small>${t(m+"H")}</small></button>`).join("")}</div><label for="rounds">${t("rounds")}</label><select id="rounds">${[5,10,15,20].map(n=>`<option ${n===S.tot?"selected":""}>${n}</option>`).join("")}</select></div>`:""}
 <div class="card"><h3>${t("code")}</h3><div class="code">${esc(me.code)}</div>${qr()}<button class="alt" data-do="copy">${t(FB&&navigator.share?"share":"copy")}</button></div>
-<div class="card"><ul class="rank">${S.pl.map(p=>`<li>${face(p.v)}<span>${esc(p.n)}</span></li>`).join("")}</ul>${me.host?`<button data-do="start" ${S.pl.length<2?"disabled":""}>${t("start")}</button>${S.pl.length<2?`<p class="hint">${t("need2")}</p>`:""}`:`<p>${S.pl.some(p=>p.id===me.id)||S.pl.length<MAX?t("waitStart"):t("full")}</p>`}</div>`;
+<div class="card"><ul class="rank">${S.pl.map(p=>`<li>${face(p.v)}<span>${esc(p.n)}</span></li>`).join("")}</ul>${me.host?`<button data-do="start" ${S.pl.length<2?"disabled":""}>${t("start")}</button>${S.pl.length<2?`<p class="hint">${t("need2")}</p>`:""}`:`<p>${t("waitStart")}</p>`}</div>`;
   if(S.p==="end"){const r=S.pl.map((p,i)=>({...p,i})).sort((a,b)=>b.s-a.s),tie=r[1]&&r[1].s===r[0].s;
     return `<h1>${tie?t("tie"):esc(r[0].n)+" "+t("won")}</h1><div class="card"><h3>${t("final")}</h3><ol class="rank">${r.map(p=>`<li>${face(p.v,p.f)}<span>${esc(p.n)}</span><b>${+p.s}</b></li>`).join("")}</ol></div>${me.host?`<button data-do="again">${t("again")}</button>`:""}`}
   if(S.p==="pick"){const i=S.pl.findIndex(p=>p.id===S.pk),p=S.pl[i]||{},yo=S.pk===me.id;
     return `<div class="card pickc"><p class="hint">${t("round")} ${S.n+1} ${t("of")} ${+S.tot}</p>${face(p.v,p.f)}<h2>${yo?t("youPick"):esc(p.n)+" "+t("picks")}</h2>${yo?`<div class="cats">${cats().map((c,i)=>`<button class="alt" data-c="${i}">${esc(catName(c))}</button>`).join("")}</div><button data-c="-1">${t("sur")}</button>`:""}${me.solo?"":`<p class="hint">${t("pickHint")}</p>`}</div>`}
   const q=Q(S.q);if(!q)return `<div class="card"><p>${t("load")}</p></div>`;
-  const k=lang==="ru"?"u":"d",tx=i=>{const o=S.tx[i];return o?o[k]||o.d||o.u||"":tidy(lang==="ru"?q.antwort_ru:q.antwort_de)};
+  const own=lang==="ru"?"u":"d",k=!S.tx||S.tx.every(o=>!o||o[own])?own:S.gl,tx=i=>{const o=S.tx[i];return o?o[k]||"":tidy(k==="u"?q.antwort_ru:q.antwort_de)};
   let h=`<div class="card"><p class="hint">${t("round")} ${+S.n} ${t("of")} ${+S.tot}, ${esc(catName(q.kategorie))}${S.by&&S.p==="write"&&!me.solo?`<br>${t("chose")}: ${esc(S.pl.find(p=>p.id===S.by)?.n)}`:""}</p><h2 class="${q.frage_de.length>120?"story":""}">${esc(lang==="ru"?q.frage_ru:q.frage_de)}</h2>${/^Geschichten/.test(q.kategorie)?`<p><strong>${t("ask")}</strong></p>`:""}</div>`;
   const inn=S.in.includes(me.id);
-  if(S.p==="write"){if(editing||!mine.a)h+=`<div class="card"><label for="ans">${t("your")}</label><textarea id="ans" maxlength="${LEN}" placeholder="${t(/^Geschichten/.test(q.kategorie)?"phs":"ph")}" ${busy?"disabled":""}>${esc(st.get("draft")||"")}</textarea><p class="hint" id="note">${t(FB&&!ai?"plain":"any")}</p>${ai?`<button class="alt" data-do="fix" ${busy?"disabled":""}>${busy?t("fixing"):t("fix")}</button>`:""}<button data-do="send" ${busy?"disabled":""}>${t("send")}</button></div>${me.solo&&S.n===1?`<p class="hint">${t("soloHint")}</p>`:""}`;
+  if(S.p==="write"){if(editing||!mine.a)h+=`<div class="card"><label for="ans">${t("your")}</label><textarea id="ans" maxlength="${LEN}" placeholder="${t(/^Geschichten/.test(q.kategorie)?"phs":"ph")}" ${busy?"disabled":""}>${esc(st.get("draft")||"")}</textarea><p class="hint" id="note">${t(FB&&!ai?"plain":"any")}${FB&&ai?" "+t("google"):""}</p>${ai?`<button class="alt" data-do="fix" ${busy?"disabled":""}>${busy?t("fixing"):t("fix")}</button>`:""}<button data-do="send" ${busy?"disabled":""}>${t("send")}</button></div>${me.solo&&S.n===1?`<p class="hint">${t("soloHint")}</p>`:""}`;
     else h+=`<div class="card"><h3>${t("sent")}</h3><p>${esc(st.get("draft")||"")}</p><button class="alt" data-do="edit">${t("edit")}</button></div>`}
   if(S.p==="polish")h+=`<div class="card"><p>${t("polish")}</p></div>`;
   if(S.p==="vote"){if(!inn)h+=`<p>${t("late")}</p>`;h+=`<h2>${t("which")}</h2>${S.raw&&!FB?`<p class="hint">${t("rawWarn")}</p>`:""}`+S.au.map((a,i)=>`<button class="opt" data-v="${i}" aria-pressed="${mine.v===i}" ${a===me.id||!inn?"disabled":""}>${esc(tx(i))}${a===me.id?`<small>${t("own")}</small>`:""}</button>`).join("")+(mine.v!==null?`<p>${t("voted")}</p>`:"")}
@@ -284,12 +317,12 @@ function bind(){
   const r=$("rounds");if(r)r.onchange=()=>{S.tot=+r.value;save()};}
 // ---------- Aktionen ----------
 function enter(o){const name=str($("name").value,16);if(!name)return toast(t("needName")),$("name").focus();
-  if(FB&&!o.solo){if(busy)return;busy=true;const m={av,id:mk(6,"abcdefghijklmnopqrstuvwxyz"),name,...o};lastJ="";
-    return fbJoin(m,o.host).then(()=>begin(m,name),()=>toast(t("notfound"))).finally(()=>{busy=false;draw()})}
-  begin({id:mk(6,"abcdefghijklmnopqrstuvwxyz"),name,...o},name)}
+  if(FB&&!o.solo){if(busy)return;busy=true;const m={av,id:pid(),name,...o};lastJ="";
+    return fbJoin(m,o.host).then(()=>begin(m,name),()=>{setHash("");toast(t("notfound"))}).finally(()=>{busy=false;draw()})}
+  begin({id:pid(),name,...o},name)}
 function begin(m,name){
   st.set("name",name);S=null;H=null;mine={r:0,a:null,v:null};editing=true;fixedAs=null;busy=false;st.del("draft");
-  me=m;me.av=av;st.set("av",av);
+  me=m;me.av=av;setHash(me.solo?"":me.code);st.set("av",av);
   if(me.host){H={ans:{},votes:{},used:st.get("used")||[]};S={p:"lobby",r:rnd(1e6),n:0,tot:me.solo?5:10,cat:me.solo?"host":st.get("mode")==="rand"?"rand":"turn",pl:[],in:[],done:[]};hostTick();if(me.solo)newGame();save()}
   else{searchFrom=Date.now();setTimeout(draw,9200);st.set("session",{me,mine,at:Date.now()});publish();tick()}
   scrollTo(0,0)}
@@ -317,18 +350,19 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
   if(b.dataset.v){mine={...mine,r:S.r,v:+b.dataset.v};commit()}});
 $("lang").onclick=()=>{lang=lang==="de"?"ru":"de";st.set("lang",lang);fixedAs=null;publish();draw()};
 $("quit").onclick=()=>{if(!quitArm){quitArm=setTimeout(()=>{quitArm=0;draw()},3000);return draw()}
-  clearTimeout(quitArm);quitArm=0;if(FB&&fRef){const f=me.host?fRef.parent.parent:fRef;fbLeave();f.remove().catch(()=>{})}me=S=H=null;st.del("session");publish();draw()};
+  clearTimeout(quitArm);quitArm=0;leave()};
 setInterval(()=>{if(me&&!me.solo)draw()},4000);
 setInterval(()=>{if(me?.host&&S?.p==="pick"&&!me.solo&&H&&Date.now()>H.until)hostTick()},1000);
 // ---------- Start ----------
 (async()=>{
   try{QS=(await(await fetch("fragen.json")).json()).filter(q=>q.id&&q.frage_de&&q.antwort_de&&q.frage_ru&&q.antwort_ru)}catch{toast(t("load"))}
   const s=st.get("session");
-  if(s?.me&&Date.now()-s.at<6*36e5&&(!s.me.host||s.S&&s.H)){me=s.me;mine=s.mine;S=s.S||null;H=s.H||null;editing=!mine.a;searchFrom=Date.now();
+  const lc=FB&&linkCode();if(lc&&s?.me&&s.me.code!==lc){oldRoom=s.me;st.del("session")}
+  else if(s?.me&&Date.now()-s.at<6*36e5&&(!s.me.host||s.S&&s.H)){me=s.me;mine=s.mine;S=s.S||null;H=s.H||null;editing=!mine.a;searchFrom=Date.now();
     if(S?.p==="polish"){S.p="write"}}
   draw();if(me?.solo)hostTick();
   connect().then(()=>{if(me?.host)hostTick()});
-  try{ai=await window.claude?.use("sample")||null}catch{}
+  try{ai=FB?await webAI():await window.claude?.use("sample")||null}catch(e){console.warn(e)}
   sig="";draw();
 })();
 }</script></body></html>
