@@ -337,11 +337,14 @@ function draw(){
   $("quit").hidden=!me;$("quit").textContent=quitArm?t("sure"):t("quit");
   $("where").textContent=!me?"":me.solo?"":t("room")+" "+me.code;
   const gone=me&&!me.host&&S&&!peers.some(p=>p.g===me.code&&p.h);
-  $("people").innerHTML=S&&S.p!=="end"&&S.p!=="lobby"?`${S.pl.length>8?`<p class="cnt"><strong>${t("plr")}: ${S.pl.length}</strong></p>`:""}<ul class="ppl${S.pl.length>8?" many":""}">${S.pl.map((p,i)=>`<li>${face(p.v,p.f)}<span>${esc(p.n)} <b>${+p.s||0}</b></span>${(S.done||[]).includes(p.id)&&/write|vote/.test(S.p)?'<span class="ok">✓</span>':""}</li>`).join("")}</ul>`:"";
+  put("people",S&&S.p!=="end"&&S.p!=="lobby"?`${S.pl.length>8?`<p class="cnt"><strong>${t("plr")}: ${S.pl.length}</strong></p>`:""}<ul class="ppl${S.pl.length>8?" many":""}">${S.pl.map((p,i)=>`<li>${face(p.v,p.f)}<span>${esc(p.n)} <b>${+p.s||0}</b></span>${(S.done||[]).includes(p.id)&&/write|vote/.test(S.p)?'<span class="ok">✓</span>':""}</li>`).join("")}</ul>`:"",".ppl");
   bar(gone);
   const s=JSON.stringify([lang,!!me,S&&[S.p,S.r,S.p==="lobby"?[S.pl,S.cat,S.tot]:0,S.tx,S.raw,S.pl.length>=MAX,/end|reveal/.test(S.p)?S.pl.length:0],mine,editing,busy,QS.length,!me&&[!!room,roomBad],!S&&me&&Date.now()-searchFrom>9000,S&&S.in&&S.in.includes(me?.id)]);
   if(s===sig)return;sig=s;$("main").innerHTML=view();bind()}
 let kickOpen=false,kickArm="";
+// Nur bei Änderung neu zeichnen und dabei die Scrollposition von Liste und Seite behalten
+const last={};
+function put(id,h,sel){if(last[id]===h)return;last[id]=h;const y=scrollY,o=$(id).querySelector(sel)?.scrollTop||0;$(id).innerHTML=h;const n=$(id).querySelector(sel);if(n&&o)n.scrollTop=o;if(scrollY!==y)scrollTo(0,y)}
 function bar(gone){
   let h="";
   if(me&&S&&/write|vote/.test(S.p)){const w=S.in.filter(i=>!S.done.includes(i)).map(i=>S.pl.find(p=>p.id===i)?.n).filter(Boolean);
@@ -350,7 +353,7 @@ function bar(gone){
   if(me?.host&&!me.solo&&S?.pl.length>1){const on=online();
     h+=kickOpen?`<div class="card kick"><h3>${t("kick")}</h3><p class="hint">${t("kickH")}</p><ul class="rank">${S.pl.filter(p=>p.id!==me.id).map(p=>`<li>${face(p.v)}<span>${esc(p.n)}<small>${on.has(p.id)?"":t("off")+", "}${t("pts")}: ${+p.s||0}</small></span><button class="alt" data-kick="${esc(p.id)}">${kickArm===p.id?t("sure"):t("kickB")}</button></li>`).join("")}</ul></div><button class="alt" data-do="kicks">${t("done")}</button>`:`<button class="alt" data-do="kicks">${t("kick")}</button>`}
   if(gone)h+=`<p><strong>${t("hostGone")}</strong></p>`;
-  if($("bar").innerHTML!==h)$("bar").innerHTML=h}
+  put("bar",h,".kick")}
 // Texte der Antworten: entweder alle in der eigenen Sprache oder alle in der Sprache der Runde
 const texts=(a,gl,q)=>{const own=lang==="ru"?"u":"d",k=!a||a.every(o=>!o||o[own])?own:gl;return i=>{const o=a[i];return o?o[k]||"":tidy(k==="u"?q.antwort_ru:q.antwort_de)}};
 function logView(l,n){const q=Q(l.q);if(!q)return"";const tx=texts(l.tx,l.gl,q);
@@ -426,7 +429,7 @@ function commit(){if(me.host)return hostTick(),me&&S&&save();st.set("session",{m
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;
   if(b.dataset.kind||b.dataset.col){av=b.dataset.kind?+b.dataset.kind*8+(av&7):(av>>3)*8+ +b.dataset.col;st.set("av",av);const cd=$("code").value;sig="";draw();$("code").value=cd;document.querySelector(b.dataset.kind?`[data-kind="${b.dataset.kind}"]`:`[data-col="${b.dataset.col}"]`).focus();return}
   if(b.dataset.kick){const id=b.dataset.kick;if(kickArm===id){kickArm="";kickOpen=false;return kick(id)}
-    kickArm=id;setTimeout(()=>{if(kickArm===id){kickArm="";draw()}},3500);return draw()}
+    kickArm=id;setTimeout(()=>{if(kickArm===id){kickArm="";draw()}},6000);return draw()}
   if(b.dataset.mode){S.cat=b.dataset.mode;st.set("mode",S.cat);return save()}
   if(b.dataset.do)return act[b.dataset.do]();
   if(b.dataset.c){mine={...mine,r:S.r,c:+b.dataset.c};document.querySelectorAll("[data-c]").forEach(x=>x.disabled=true);return commit()}
