@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="de" translate="no"><head><meta charset="utf-8">
+<title>Bibel Party-Spiel</title>
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="Bibel Party-Spiel / Библейская вечеринка">
+<meta property="og:description" content="Hochstapler, Ohne Worte, Wer von uns? und mehr. Auf Deutsch und Russisch, jeder am eigenen Handy.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@500;600;700;800&display=swap">
+<script src="../config.js"></script>
+<script src="qr.js"></script>
+<script src="inhalte.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-database-compat.js"></script>
+<style>
+/* Farben und Schrift: hier ändern */
+:root{color-scheme:light;--sky1:#3f9be8;--sky2:#bfe4f7;--sun:#fff0bf;--grass1:#8dbb4a;--grass2:#3f7a24;--card:#fdf4de;--row:#fffaf0;--edge:#e3c795;--ink:#2e1c10;--wood1:#9a5a2b;--wood2:#6b3616;--wood3:#43200c;--gold1:#ffe04a;--gold2:#fbb714;--gold3:#b97800;--blue1:#1f72dc;--blue2:#0d4fb0;--blue3:#073373;--mark:#c2371f}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--grass2)}
+body{margin:0;min-height:100vh;color:var(--ink);font:500 17px/1.45 "Fira Sans Condensed","Arial Narrow",system-ui,sans-serif;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:radial-gradient(90% 34% at 50% 20%,#fff6d0,transparent),linear-gradient(var(--sky1),var(--sky2) 24%,var(--sun) 42%,var(--grass1) 62%,var(--grass2))}
+body::after{content:"";position:fixed;inset:auto 0 0;height:104px;z-index:-1;background:url(bilder/busch.webp) left bottom/auto 100% no-repeat,url(bilder/busch2.webp) right bottom/auto 100% no-repeat;-webkit-mask:linear-gradient(90deg,#000 40px,transparent 100px,transparent calc(100% - 90px),#000 calc(100% - 36px)),linear-gradient(transparent,#000 60%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#000 40px,transparent 100px,transparent calc(100% - 90px),#000 calc(100% - 36px)),linear-gradient(transparent,#000 60%);mask-composite:intersect}
+#app{max-width:560px;margin:auto;padding:12px 14px 90px}
+header{display:flex;align-items:center;gap:8px;min-height:44px}header b{flex:1;color:#fff;font-weight:800;text-shadow:0 2px 3px #0b3566}
+h1,h2{font-weight:800;line-height:1.12;margin:0;overflow-wrap:break-word;hyphens:auto}
+h1{font-size:clamp(30px,9.4vw,44px)}h2{font-size:clamp(22px,6.4vw,29px)}
+p{margin:8px 0}
+.sign{position:relative;margin:12px auto 0;width:fit-content;max-width:100%;padding:12px 26px 14px;text-align:center;color:#fff;text-shadow:0 3px 0 var(--wood3),0 0 6px var(--wood3);border:3px solid var(--wood3);border-radius:12px 18px 10px 16px;background:repeating-linear-gradient(178deg,#0000 0 9px,#43200c33 10px 11px),linear-gradient(var(--wood1),var(--wood2));box-shadow:inset 0 3px 0 #ffffff40,inset 0 -5px 0 #0003,0 5px 10px #0005}
+.sign h1{font-size:clamp(25px,7.6vw,36px)}.sign.main h1{font-size:clamp(32px,10vw,46px)}
+.plank{position:relative;z-index:1;display:block;width:fit-content;max-width:94%;margin:-3px auto 0;padding:5px 18px;text-align:center;font-weight:700;border:2px solid var(--wood2);border-radius:6px 10px 8px 12px;background:linear-gradient(#ecc488,#cf9850);box-shadow:0 3px 6px #0004}
+.bib{display:block;width:104px;margin:-34px auto -14px;-webkit-mask:radial-gradient(closest-side,#000 74%,transparent);mask:radial-gradient(closest-side,#000 74%,transparent)}
+.leute{display:block;width:100%;margin:-10px 0 -10px;-webkit-mask:linear-gradient(transparent,#000 16% 88%,transparent);mask:linear-gradient(transparent,#000 16% 88%,transparent)}
+.pokal{display:block;width:calc(100% + 28px);margin:-6px -14px -20px;-webkit-mask:linear-gradient(transparent,#000 12% 90%,transparent);mask:linear-gradient(transparent,#000 12% 90%,transparent)}
+.side{float:right;width:104px;margin:-4px -8px 4px 10px;border-radius:14px;border:3px solid var(--edge)}
+.card,main>p,#bar>p{background:var(--card);border:3px solid var(--edge);border-radius:18px;box-shadow:0 5px 12px #0004}
+.card{padding:16px;margin:14px 0}.sign+.card{margin-top:-6px;padding-top:20px}main>p,#bar>p{padding:8px 14px;margin:10px 0}
+.card::after{content:"";display:block;clear:both}
+.card h3{margin:0 0 8px;font-size:20px;font-weight:800}
+button{font:800 18px/1.2 "Fira Sans Condensed","Arial Narrow",system-ui,sans-serif;min-height:52px;border:2px solid var(--gold3);border-radius:18px;padding:12px 16px;background:linear-gradient(var(--gold1),var(--gold2));color:var(--ink);cursor:pointer;width:100%;margin-top:10px;box-shadow:inset 0 2px 0 #fff9,0 4px 0 var(--gold3),0 7px 9px #0003}
+button:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #fff9,0 1px 0 var(--gold3)}
+button.alt{background:linear-gradient(#fffdf6,#f5e4bd);border-color:#c9a566;box-shadow:inset 0 2px 0 #fff,0 3px 0 #c9a566}
+button.blue,button.mini{color:#fff;border-color:var(--blue3);background:linear-gradient(var(--blue1),var(--blue2));box-shadow:inset 0 2px 0 #fff5,0 3px 0 var(--blue3)}
+button.mini{width:auto;min-height:44px;margin:0;padding:8px 14px;font-size:16px;border-radius:14px}
+button:disabled{opacity:.55;cursor:default}
+button[aria-pressed=true]{outline:4px solid var(--mark);outline-offset:-2px}
+:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
+input,select{font:600 18px/1.3 "Fira Sans Condensed","Arial Narrow",system-ui,sans-serif;width:100%;min-height:48px;border:2px solid #b98d4a;border-radius:12px;padding:8px 12px;background:#fff;color:var(--ink)}
+label,legend{display:block;font-weight:700;margin:12px 0 4px;padding:0}fieldset{border:0;padding:0;margin:0}
+.setr{display:flex;align-items:center;gap:10px;background:var(--row);border-radius:12px;padding:6px 6px 6px 12px;margin-top:8px}.setr label{flex:1;margin:0}.setr select{width:auto;max-width:48%}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 14px}
+.tile{margin:0;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px;font-size:20px;color:#fff;text-shadow:0 2px 2px #0007;border:3px solid #fff;--c1:#a94ff0;--c2:#6a22bf;background:linear-gradient(var(--c1),var(--c2));box-shadow:0 5px 0 var(--c2),0 9px 12px #0005}
+.tile small{font-size:14px;font-weight:600;line-height:1.25}
+.tile img{height:58px;-webkit-mask:radial-gradient(closest-side,#000 78%,transparent);mask:radial-gradient(closest-side,#000 78%,transparent)}
+.tile.h{--c1:#5fb01f;--c2:#23740f}.tile.o{--c1:#ee8200;--c2:#c04a00}.tile.w{--c1:#2f93f3;--c2:#0c55bb}.tile.b{--c1:#17807a;--c2:#0a524e;grid-column:1/-1;min-height:84px}.tile.b img{height:42px}
+.tiles.sm .tile{min-height:60px;font-size:17px;box-shadow:0 3px 0 var(--c2)}.tiles.sm{gap:8px;margin:0}.tiles.sm .b{grid-column:auto}.tiles.sm .mix{grid-column:1/-1}
+.tile[aria-pressed=true]{outline:5px solid var(--gold1);outline-offset:0}
+.code{font-weight:800;font-size:44px;line-height:1.1;letter-spacing:.1em;text-align:center}
+.qr{background:#fff;border-radius:14px;max-width:230px;margin:10px auto 0;overflow:hidden}.qr svg{display:block;width:100%;height:auto}.qr+p{text-align:center}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.two button{margin:0}
+.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pick button{margin:0;padding:5px}.pick svg{display:block;width:100%;max-width:70px;margin:auto}
+.pick.col{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:8px}.pick.col button{min-height:44px;padding:4px;background:none;border:0;box-shadow:none}.pick.col i{display:block;width:100%;max-width:30px;aspect-ratio:1;border-radius:50%;margin:auto;border:2px solid var(--ink)}
+.three{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}.three button{margin:0;padding:10px 2px;font-size:15px}
+.ppl{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0;padding:0;list-style:none}
+.ppl li{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:10px;padding:2px 9px;font-size:15px}
+.ppl .ok{color:#23740f;font-weight:800}
+.who{display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px;overflow-wrap:anywhere;background:linear-gradient(#fffdf6,#f5e4bd);border-color:#c9a566;box-shadow:0 3px 0 #c9a566}.who svg,.rank svg{width:46px;height:34px;flex:none}.who svg{width:40px;margin-right:-6px}
+.rank{list-style:none;margin:0;padding:0}.rank li{display:flex;align-items:center;gap:10px;padding:7px 10px;font-size:18px;background:var(--row);border-radius:12px;margin-top:6px}
+.rank span{flex:1;overflow-wrap:anywhere}.rank small{display:block;font-size:14px}.rank button{width:auto;margin:0;font-size:15px}
+.bar{display:block;height:10px;background:var(--gold2);border-radius:5px;margin-top:4px}
+.word{clear:both;min-height:124px;display:flex;flex-direction:column;justify-content:center;text-align:center;background:linear-gradient(#fff3cf,#f3dba2);border:2px solid #c9a566;border-radius:6px 14px 8px 12px;padding:14px;margin:12px 0;box-shadow:0 3px 7px #0003}
+.word h2{font-size:clamp(26px,8vw,38px)}
+.clk{width:fit-content;min-width:130px;font-weight:800;font-size:46px;line-height:1;text-align:center;margin:12px auto;padding:10px 24px;border-radius:40px;background:#33241b;color:#fff;font-variant-numeric:tabular-nums}
+.hint{font-size:16px}.big{color:var(--mark)}
+#toast{pointer-events:none;position:fixed;left:16px;right:16px;top:12px;z-index:9;max-width:530px;margin:auto;background:#33241b;color:#fff;border:2px solid #fff;border-radius:14px;padding:12px 16px}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="app"><header><b id="where"></b><button class="mini" id="lang" type="button"></button><button class="mini alt" id="quit" type="button" hidden></button></header><div id="people"></div><main id="main"></main><div id="bar"></div></div>
+<div id="toast" role="status" hidden></div>
+<script>{
+const T={de:{title:"Bibel Party‑Spiel",sub:"Spielen • Lachen • Gemeinsam",sett:"Einstellungen",lob:"Warteraum",congr:"Herzlichen Glückwunsch!",begin:"Neuen Raum öffnen",name:"Dein Name",fig:"Deine Figur",colr:"Farbe",create:"Neuen Raum öffnen",join:"Beitreten",code:"Raumcode",needName:"Schreib zuerst deinen Namen.",needCode:"Der Raumcode hat 4 Buchstaben.",room:"Raum",share:"Einladung schicken",scan:"Mit der Handykamera scannen und mitspielen.",copied:"Einladung kopiert.",inv:"Spiel mit! Raumcode",waitStart:"Gleich geht es los. Der Gastgeber startet das Spiel.",
+searching:"Raum wird gesucht …",notfound:"Diesen Raum finde ich nicht. Ist der Code richtig und das Spiel beim Gastgeber offen?",closed:"Der Gastgeber hat den Raum geschlossen.",offWeb:"Keine Verbindung. Prüfe das Internet und lade die Seite neu.",connecting:"Verbindung wird aufgebaut …",hostGone:"Der Gastgeber ist gerade nicht verbunden. Auf seinem Handy muss das Spiel offen sein.",full:"Der Raum ist leider voll.",kicked:"Der Gastgeber hat dich aus dem Raum entfernt.",
+which:"Was spielt ihr?",h:"Hochstapler",hH:"Alle kennen das geheime Wort, nur einer nicht. Reihum gibt jeder einen Hinweis, bei „Sauna“ etwa „heiß“. Wer blufft?",o:"Ohne Worte",oH:"Begriffe nur mit Gesten vorspielen. Zwei Teams spielen gegen die Uhr.",w:"Wer von uns?",wH:"Zum Beispiel: Wer verläuft sich trotz Navi? Alle tippen heimlich auf einen Namen. 1 Punkt für jeden, der wie die Mehrheit tippt.",b:"Bibel oder Bluff?",bH:"Steht das wirklich in der Bibel?",mix:"Bunter Abend",mixH:"Alle vier Spiele im Wechsel.",
+cats:"Welches Thema?",bib:"Biblisch",all:"Alltag",sur:"Überraschung",maxP:"Wie viele Spieler höchstens?",sec:"Zeit bei „Ohne Worte“",secs:"Sek.",solo:"Allein testen",bots:"5 virtuelle Mitspieler dazuholen",botsX:"Virtuelle Mitspieler entfernen",botsH:"Virtuelle Mitspieler tippen zufällig und sagen keine Hinweise. Tippe einfach auf „Jetzt abstimmen“.",rounds:"Wie viele Runden?",start:"Spiel starten",need2:"Es braucht mindestens 2 Spieler.",need3:"Es braucht mindestens 3 Spieler.",plr:"Spieler",
+round:"Runde",of:"von",cat:"Kategorie",cover:"Schau nur selbst auf dein Handy!",show:"Geheimes Wort zeigen",hide:"Verdecken",your:"Das geheime Wort",imp:"Du bist der Hochstapler!",impH:"Du kennst das Wort nicht. Hör gut zu und gib einen Hinweis, der passen könnte.",
+talk:"fängt an. Dann geht es reihum: Jeder sagt laut ein Wort oder einen kurzen Hinweis, nicht zu deutlich! Zwei Durchgänge sind ideal.",toVote:"Jetzt abstimmen",hostVote:"Der Gastgeber startet die Abstimmung.",who:"Wer ist der Hochstapler?",voted:"Gewählt. Du kannst dich noch umentscheiden.",wait:"Warten auf",more:"und noch",skip:"Nicht länger warten",late:"Diese Runde läuft schon. Bei der nächsten bist du dabei.",
+caught:"Erwischt! Der Hochstapler ist",guessY:"Letzte Chance: Welches Wort war es?",guessO:"darf jetzt noch das geheime Wort raten.",free:"Entkommen! Der Hochstapler war",stole:"Erwischt, aber das Wort erraten:",lost:"Erwischt und falsch geraten:",theWord:"Das Wort war",votes:"Stimmen",
+q:"Wer von uns",qH:"Tippe heimlich auf den Namen, der am besten passt, auch auf deinen eigenen. Beispiel: Die meisten tippen auf Anna. Dann bekommt jeder, der auf Anna getippt hat, 1 Punkt. Anna selbst bekommt fürs Gewähltwerden nichts.",hit:"Es trifft",hits:"Unentschieden zwischen",yes:"Steht drin",no:"Steht nicht drin",inB:"Ja, das steht in der Bibel!",notB:"Nein, das steht nicht in der Bibel!",right:"Richtig getippt",nobody:"Niemand",
+team:"Team",youAct:"Du spielst vor!",actH:"Dein Team rät. Nicht sprechen, keine Geräusche, nur Gesten! Stell dich so hin, dass alle dich sehen.",go:"Los, die Zeit läuft!",got:"Erraten",pass:"Weiter",acts:"spielt vor",guesses:"rät laut mit",ready:"Gleich geht die Zeit los.",sofar:"Erraten",words:"Begriffe erraten",
+next:"Nächste Runde",finish:"Zum Ergebnis",stop:"Spiel beenden",hostNext:"Der Gastgeber startet die nächste Runde.",won:"gewinnt!",tie:"Unentschieden!",final:"Endstand",star:"Am häufigsten gewählt",again:"Zurück zur Spielauswahl",quit:"Verlassen",sure:"Wirklich?",kick:"Spieler entfernen",kickB:"Entfernen",done:"Fertig",off:"nicht verbunden",how:"So geht’s",nip:"Nobody ist perfekt",nipH:"Das Bluff-Spiel mit den kuriosen Fragen. Es öffnet einen eigenen Raum mit eigener Einladung.",nipB:"Niemand ist perfekt öffnen",
+howT:"Einer öffnet einen Raum, die anderen scannen den QR-Code oder öffnen den Link. Der Gastgeber wählt das Spiel, und sein Handy bleibt offen. Oben stellt jeder seine Sprache ein."},
+ru:{title:"Библейская вечеринка",sub:"Играем • Смеёмся • Вместе",sett:"Настройки",lob:"Комната ожидания",congr:"Поздравляем!",begin:"Открыть новую комнату",name:"Твоё имя",fig:"Твой персонаж",colr:"Цвет",create:"Открыть новую комнату",join:"Войти",code:"Код комнаты",needName:"Сначала напиши своё имя.",needCode:"Код комнаты состоит из 4 букв.",room:"Комната",share:"Отправить приглашение",scan:"Наведи камеру телефона на код и играй с нами.",copied:"Приглашение скопировано.",inv:"Играй с нами! Код комнаты",waitStart:"Скоро начнём. Игру запускает ведущий.",
+searching:"Ищем комнату …",notfound:"Комната не найдена. Проверь код и открыта ли игра у ведущего.",closed:"Ведущий закрыл комнату.",offWeb:"Нет соединения. Проверь интернет и обнови страницу.",connecting:"Подключаемся …",hostGone:"Ведущий сейчас не на связи. Игра должна быть открыта на его телефоне.",full:"К сожалению, комната заполнена.",kicked:"Ведущий удалил тебя из комнаты.",
+which:"Во что играем?",h:"Самозванец",hH:"Все знают тайное слово, кроме одного. По кругу каждый даёт подсказку, например «жарко» для слова «Баня». Кто блефует?",o:"Без слов",oH:"Показывай слова только жестами. Две команды играют на время.",w:"Кто из нас?",wH:"Например: кто заблудится даже с навигатором? Все тайно выбирают имя. 1 очко каждому, кто выбрал как большинство.",b:"Библия или блеф?",bH:"Это правда написано в Библии?",mix:"Всё вместе",mixH:"Все четыре игры по очереди.",
+cats:"Какая тема?",bib:"Библия",all:"Быт",sur:"Сюрприз",maxP:"Сколько игроков максимум?",sec:"Время в игре «Без слов»",secs:"сек.",solo:"Попробовать одному",bots:"Добавить 5 виртуальных игроков",botsX:"Убрать виртуальных игроков",botsH:"Виртуальные игроки голосуют случайно и не дают подсказок. Просто нажми «Перейти к голосованию».",rounds:"Сколько раундов?",start:"Начать игру",need2:"Нужно минимум 2 игрока.",need3:"Нужно минимум 3 игрока.",plr:"Игроков",
+round:"Раунд",of:"из",cat:"Категория",cover:"Никому не показывай свой экран!",show:"Показать тайное слово",hide:"Скрыть",your:"Тайное слово",imp:"Самозванец — это ты!",impH:"Ты не знаешь слова. Слушай внимательно и дай подсказку, которая могла бы подойти.",
+talk:"начинает. Дальше по кругу: каждый говорит вслух одно слово или короткую подсказку, но не слишком явную! Лучше всего два круга.",toVote:"Перейти к голосованию",hostVote:"Голосование начнёт ведущий.",who:"Кто самозванец?",voted:"Голос принят. Его ещё можно изменить.",wait:"Ждём",more:"и ещё",skip:"Больше не ждать",late:"Этот раунд уже идёт. Ты присоединишься в следующем.",
+caught:"Попался! Самозванец —",guessY:"Последний шанс: какое это было слово?",guessO:"сейчас попробует угадать тайное слово.",free:"Самозванца не поймали! Это был игрок",stole:"Самозванца поймали, но слово угадано:",lost:"Самозванца поймали, и слово не угадано:",theWord:"Тайное слово",votes:"Голоса",
+q:"Кто из нас",qH:"Тайно нажми на имя, которое подходит лучше всего, можно и на своё. Пример: большинство выбрало Анну. Тогда каждый, кто нажал на Анну, получает 1 очко. Сама Анна за это очков не получает.",hit:"Это",hits:"Поровну голосов",yes:"Есть в Библии",no:"Нет в Библии",inB:"Да, это есть в Библии!",notB:"Нет, в Библии этого нет!",right:"Угадали",nobody:"Никто",
+team:"Команда",youAct:"Показываешь ты!",actH:"Твоя команда угадывает. Не говорить, не издавать звуков, только жесты! Встань так, чтобы тебя видели все.",go:"Старт, время пошло!",got:"Угадали",pass:"Дальше",acts:"показывает",guesses:"угадывает вслух",ready:"Сейчас пойдёт время.",sofar:"Угадано",words:"слов угадано",
+next:"Следующий раунд",finish:"К результатам",stop:"Закончить игру",hostNext:"Следующий раунд начнёт ведущий.",won:"побеждает!",tie:"Ничья!",final:"Итоги",star:"Чаще всего выбирали",again:"Назад к выбору игры",quit:"Выйти",sure:"Точно?",kick:"Удалить игрока",kickB:"Удалить",done:"Готово",off:"не на связи",how:"Как играть",nip:"Никто не идеален",nipH:"Блеф-игра со странными вопросами. Она откроет свою комнату со своим приглашением.",nipB:"Открыть «Никто не идеален»",
+howT:"Один открывает комнату, остальные сканируют QR-код или открывают ссылку. Ведущий выбирает игру, и его телефон остаётся открытым. Язык каждый выбирает сам наверху."}};
+const D=window.HS,GAMES=["h","o","w","b"],CATS=Object.keys(D.w),BQ=14,BOTS=["Karl Käfer","Olga","Baron B.","Tante Frieda","Boris"].map((n,i)=>({id:"bota"+"abcde"[i]+"x",n,i:[25,18,60,3,44][i]})),bib=()=>S.th==="bib",catsOf=()=>S.th==="bib"?["bibel"]:S.th==="all"?CATS.filter(c=>c!=="bibel"):CATS;
+const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const raw=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const st={get:k=>raw("hs."+k),set(k,v){try{localStorage.setItem("hs."+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem("hs."+k)}catch{}}};
+const rnd=n=>Math.floor(Math.random()*n),pickOf=a=>a[rnd(a.length)],shuffle=a=>{for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+const mk=(n,c)=>Array.from({length:n},()=>c[rnd(c.length)]).join("");
+const str=(v,n)=>typeof v==="string"?v.replace(/\s+/g," ").trim().slice(0,n):"";
+let lang=st.get("lang")||raw("nip.lang")||((navigator.language||"").startsWith("ru")?"ru":"de");if(lang!=="ru")lang="de";
+const t=k=>T[lang][k],L=()=>lang==="ru"?1:0;
+let ready=false,bad=false,peers=[],me=null,S=null,H=null,mine={r:0,v:null,k:null},busy=false,quitArm=0,searchFrom=0,shown=false,showT,runR=0,runEnd=0,kickOpen=false,kickArm="";
+let toastT;const toast=m=>{$("toast").textContent=m;$("toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$("toast").hidden=true,3500)};
+const COL=["#ffc93c","#7bd5f5","#a5dd7b","#ff9ecb","#c9a7ff","#ffb27d","#8fe3cf","#f2e3c9"];
+// Figur = Art*8+Farbe. Die Nase wächst mit den gelungenen Lügen.
+const DK="#2b1233",ST=`stroke="${DK}" stroke-width="4" stroke-linejoin="round"`,KIND=[
+ {de:"Frau",ru:"Женщина",b:`<path d="M6 70Q-2 4 36 4T66 70Z" fill="${DK}"/>`,f:`<path d="M8 32Q12 6 36 7T64 32Q46 26 38 14Q28 28 8 32Z" fill="${DK}"/>`},
+ {de:"Mann",ru:"Мужчина",b:"",f:`<path d="M6 32Q8 2 38 5Q60 6 66 28Q50 20 34 22Q18 22 6 32Z" fill="${DK}"/>`},
+ {de:"Frau mit Dutt",ru:"Женщина с пучком",b:`<circle cx="36" cy="8" r="8" fill="#a8401f" ${ST}/>`,f:`<path d="M7 34Q8 7 36 7T65 34Q54 18 36 18T7 34Z" fill="#a8401f"/>`},
+ {de:"Mann mit Bart",ru:"Мужчина с бородой",b:"",f:`<path d="M6 40Q8 72 36 72T66 40Q60 50 50 49H22Q12 50 6 40Z" fill="#7a4a2a"/><path d="M10 26Q16 6 36 7T62 26Q36 14 10 26Z" fill="#7a4a2a"/>`},
+ {de:"Katze",ru:"Кошка",b:`<path d="M8 32L8 2L30 12ZM64 32L64 2L42 12Z" fill="C" ${ST}/>`,f:`<path d="M2 44H16M4 54L17 50" stroke="${DK}" stroke-width="3" stroke-linecap="round"/>`},
+ {de:"Bär",ru:"Медведь",b:`<circle cx="12" cy="14" r="10" fill="C" ${ST}/><circle cx="60" cy="14" r="10" fill="C" ${ST}/>`,f:""},
+ {de:"Roboter",ru:"Робот",sq:1,b:`<path d="M36 10V2" ${ST}/><circle cx="36" cy="4" r="4" fill="#ff8a70"/>`,f:""},
+ {de:"König",ru:"Король",b:"",f:`<path d="M10 22L6 1L22 11L36 0L50 11L66 1L62 22Z" fill="#ffd84a" ${ST}/>`}];
+const face=(a,n=0)=>{a=Number.isInteger(a)&&a>=0&&a<64?a:8;const K=KIND[a>>3],c=COL[a&7],L=46+Math.min(+n||0,8)*6;
+  return `<svg viewBox="0 0 100 74" aria-hidden="true">${K.b.replaceAll('"C"',`"${c}"`)}${K.sq?`<rect x="6" y="11" width="60" height="58" rx="9" fill="${c}" ${ST}/>`:`<circle cx="36" cy="39" r="30" fill="${c}" ${ST}/>`}${K.f}<circle cx="28" cy="35" r="4.5" fill="${DK}"/><circle cx="47" cy="35" r="4.5" fill="${DK}"/><path d="M23 56Q36 63 48 55" fill="none" stroke="${a>>3===3?"#fff":DK}" stroke-width="4" stroke-linecap="round"/><path d="M40 39L${L} 42Q${L+5} 46 ${L} 49L40 49Z" fill="#ff8a70" stroke="${DK}" stroke-width="3" stroke-linejoin="round"/></svg>`};
+let av=st.get("av")??raw("nip.av");if(!(Number.isInteger(av)&&av>=0&&av<64))av=rnd(64);
+const myName=()=>st.get("name")??raw("nip.name")??"";
+const link=()=>location.origin+location.pathname+"#r-"+me.code.toLowerCase();
+const qr=()=>{const q=qrcode(0,"M");q.addData(link());q.make();return `<div class="qr">${q.createSvgTag({cellSize:4,margin:16,scalable:true})}</div><p class="hint">${t("scan")}</p>`};
+// Handy soll beim Spielen nicht dunkel werden
+let wl=null;async function awake(){if(!me||wl&&!wl.released||document.hidden)return;try{wl=await navigator.wakeLock.request("screen")}catch{}}
+document.addEventListener("visibilitychange",()=>{awake();if(me)tick()});
+// Gespielte Inhalte rücken nach hinten
+const used=()=>st.get("used")||[],mark=k=>{const l=used();if(l[l.length-1]!==k)st.set("used",[...l.filter(x=>x!==k),k])};
+function fresh(keys){const u=used(),f=keys.filter(k=>!u.includes(k));if(f.length)return pickOf(f);
+  return pickOf(keys.slice().sort((a,b)=>u.indexOf(a)-u.indexOf(b)).slice(0,Math.ceil(keys.length/3)))}
+const word=k=>{const[,c,i]=String(k).split(":");return D.w[c]?.[2][i]?.[L()]||""};
+// ---------- Netz: vorhandene Firebase-Datenbank, Räume unter g/hs-CODE ----------
+const FB=window.MAUER_CONFIG?.firebase&&window.firebase?window.MAUER_CONFIG.firebase:null;
+let fdb,uid,fOff=null,fRef=null,lastJ="",oldRoom=null;
+async function fbStart(){
+  if(!firebase.apps.length)firebase.initializeApp(FB);
+  fdb=firebase.database();const au=firebase.auth();
+  const u=await new Promise(r=>{const o=au.onAuthStateChanged(x=>{o();r(x)})});
+  uid=(u||(await au.signInAnonymously()).user).uid}
+async function fbJoin(m,neu){
+  const g="hs-"+m.code,base="g/"+g;
+  if(neu)await fdb.ref("secret/"+g).set(g);
+  await fdb.ref(base+"/owners/"+uid).set(g);
+  fbLeave();
+  const pub=fdb.ref(base+"/pub"),my=m.host?pub.child("h"):pub.child("p/"+m.id),con=fdb.ref(".info/connected");
+  const read=x=>{if(!x||x.on!==true||typeof x.j!=="string")return[];try{return[JSON.parse(x.j)||{}]}catch{return[]}};
+  const c=con.on("value",s=>{if(s.val()){my.child("on").onDisconnect().set(false);my.child("on").set(true).catch(()=>{})}});
+  const src=m.host?pub.child("p"):pub.child("h");let seen=false,gone=0;
+  const h=src.on("value",s=>{const v=s.val();
+    if(m.host)peers=Object.values(v||{}).flatMap(read);
+    else{peers=read(v);clearTimeout(gone);if(v)seen=true;else gone=setTimeout(()=>{leave();toast(t(seen?"closed":"notfound"))},seen?300:6000)}
+    if(me)tick()},()=>{});
+  fRef=my;fOff=()=>{clearTimeout(gone);con.off("value",c);src.off("value",h);my.child("on").onDisconnect().cancel()}}
+function fbLeave(){if(fOff){fOff();fOff=null}fRef=null;peers=[];lastJ=""}
+const setHash=c=>{try{history.replaceState(null,"",location.pathname+(c?"#r-"+c.toLowerCase():""))}catch{}};
+const linkCode=()=>/^#r-([a-z]{4})$/i.exec(location.hash)?.[1].toUpperCase();
+function leave(){if(fRef){const f=me?.host?fRef.parent:fRef;fbLeave();f.remove().catch(()=>{})}
+  me=S=H=null;busy=kickOpen=false;st.del("session");setHash("");sig="";draw()}
+// Ein Einladungslink gewinnt immer gegen einen alten, gemerkten Raum. Wer schon einen Namen hat, ist sofort drin.
+function followLink(){const c=linkCode();if(!ready||!c||me?.code===c)return;
+  if(me){leave();setHash(c)}sig="";draw();if(myName())act.join()}
+addEventListener("hashchange",followLink);
+const pid=()=>{let p=st.get("pid");if(!/^[a-z]{6}$/.test(p)){p=mk(6,"abcdefghijklmnopqrstuvwxyz");st.set("pid",p)}return p};
+function publish(){if(!fRef||!me)return;
+  const j=JSON.stringify({g:me.code,id:me.id,n:me.name,i:me.av,...(me.host?{h:1,s:S}:mine)});
+  if(j!==lastJ){lastJ=j;fRef.child("j").set(j).catch(()=>{lastJ=""})}}
+// ---------- Gastgeber ----------
+const online=()=>{const m=new Map([[me.id,{id:me.id,n:me.name,i:me.av,...mine}]]);
+  for(const p of peers)if(p.g===me.code&&/^[a-z]{6}$/.test(p.id)&&p.id!==me.id&&!S?.ko?.includes(p.id))m.set(p.id,{id:p.id,n:str(p.n,16)||"?",i:Number.isInteger(p.i)?p.i&63:8,r:p.r,v:p.v,k:p.k});
+  if(S?.bots)for(const b of BOTS)if(!S.ko?.includes(b.id))m.set(b.id,{...b,r:S.r,v:H.bv?.[b.id],k:S.act===b.id||S.x===b.id?H.bk:null});
+  return m};
+const store=()=>st.set("session",me.host?{me,S,H,mine,at:Date.now()}:{me,mine,at:Date.now()});
+const save=()=>{store();publish();draw()};
+const P=id=>S.pl.find(p=>p.id===id),nm=id=>P(id)?.n||"?";
+const minP=()=>S.sel==="h"||S.sel==="mix"?3:2;
+function team(p){const c=[0,1].map(x=>S.pl.filter(q=>q.t===x).length);p.t=c[0]<c[1]?0:c[1]<c[0]?1:rnd(2)}
+function newGame(){S.pl.forEach(p=>{p.s=p.f=p.k=0;delete p.t});shuffle(S.pl.slice()).forEach(team);S.n=0;S.ts=[0,0];H.ac={};H.lt=rnd(2);round()}
+function round(){
+  const on=online(),inn=S.pl.filter(p=>on.has(p.id)).map(p=>p.id);
+  if(inn.length<minP())return toast(t("need"+minP()));
+  const m=S.sel==="mix"?GAMES[S.n%4]:S.sel,keys=catsOf().flatMap(c=>D.w[c][2].map((_,i)=>"h:"+c+":"+i));
+  for(const k of["x","go","opt","act","ws","run","got","vt","top","g","gk","key"])delete S[k];
+  Object.assign(S,{m,r:S.r+1,n:S.n+1,in:inn,done:[]});H.votes={};H.bv={};H.bk=null;mine={r:S.r,v:null,k:null};shown=false;
+  if(m==="h"){
+    // erst die Kategorie, dann das Wort: So kommt jede Kategorie gleich oft
+    const c=pickOf(catsOf());S.key=fresh(D.w[c][2].map((_,i)=>"h:"+c+":"+i));
+    S.x=pickOf(inn);S.go=pickOf(inn);if(S.go===S.x)S.go=pickOf(inn);S.p="word"}
+  else if(m==="o"){
+    let tm=1-H.lt,c=inn.filter(i=>P(i).t===tm);if(!c.length){tm=1-tm;c=inn.filter(i=>P(i).t===tm)}H.lt=tm;
+    const min=Math.min(...c.map(i=>H.ac[i]||0));S.act=pickOf(c.filter(i=>(H.ac[i]||0)===min));H.ac[S.act]=(H.ac[S.act]||0)+1;
+    const u=used(),f=shuffle(keys.filter(k=>!u.includes(k))),old=keys.filter(k=>u.includes(k)).sort((a,b)=>u.indexOf(a)-u.indexOf(b));
+    S.ws=[...f,...old].slice(0,20);S.got=0;S.p="mime"}
+  else{
+    if(m==="w")S.key=fresh(D.q.map((_,i)=>S.th==="sur"||bib()===(i<BQ)?"q:"+i:"").filter(Boolean));
+    else{const w=String(rnd(2));S.key=fresh(D.b.map((b,i)=>b[0]===w?"b:"+i:"").filter(Boolean))}
+    S.p="vote"}
+  if(S.key)mark(S.key);save();scrollTo(0,0)}
+function count(){const c={};for(const v of Object.values(H.votes))c[v]=(c[v]||0)+1;const mx=Math.max(0,...Object.values(c));return{mx,top:Object.keys(c).filter(k=>c[k]===mx)}}
+function closeVote(){
+  S.vt={...H.votes};S.g={};const g=(i,n)=>S.g[i]=(S.g[i]||0)+n;
+  if(S.m==="b"){for(const[i,v]of Object.entries(S.vt))if(String(v)===D.b[S.key.slice(2)][0])g(i,1);return finish()}
+  const{mx,top}=count();S.top=top;
+  if(S.m==="w"){if(mx>1)for(const[i,v]of Object.entries(S.vt))if(top.includes(v))g(i,1);
+    if(mx)top.forEach(i=>{if(P(i))P(i).k++});return finish()}
+  if(top.length===1&&top[0]===S.x){
+    const c=S.key.split(":")[1],o=shuffle(D.w[c][2].map((_,i)=>"h:"+c+":"+i).filter(k=>k!==S.key)).slice(0,5);
+    S.opt=shuffle([...o,S.key]);S.p="guess";return save()}
+  g(S.x,3);if(P(S.x))P(S.x).f++;finish()}
+function closeGuess(k){S.gk=k;const g=S.g;if(k===S.key)g[S.x]=2;else for(const[i,v]of Object.entries(S.vt))if(v===S.x)g[i]=2;finish()}
+function closeMime(){const n=S.got,pt=S.sel==="mix"?Math.ceil(n/2):n,tm=P(S.act)?.t??0;S.g={};S.ts[tm]+=pt;S.wt=tm;
+  if(pt)S.pl.forEach(p=>{if(p.t===tm&&S.in.includes(p.id))S.g[p.id]=pt});finish()}
+function finish(){for(const p of S.pl)p.s+=S.g[p.id]||0;S.p="reveal";save();scrollTo(0,0)}
+function kick(id){(S.ko||(S.ko=[])).push(id);const i=S.in.includes(id);S.pl=S.pl.filter(p=>p.id!==id);S.in=S.in.filter(x=>x!==id);delete H.votes?.[id];
+  for(const k in H.votes||{})if(H.votes[k]===id)delete H.votes[k];S.done=S.in.filter(x=>H.votes&&x in H.votes);
+  // Ohne Hochstapler oder Darsteller geht die Runde nicht weiter: neu austeilen
+  if(i&&/word|vote|guess|mime/.test(S.p)&&(S.x===id||S.act===id)){S.n--;if(S.pl.length>=minP())return round();S.p="end"}
+  save();hostTick()}
+function hostTick(){
+  let ch=false;const on=online();
+  for(const p of on.values()){const o=P(p.id);if(!o){if(S.pl.length<S.max){const q={id:p.id,n:p.n,v:p.i,s:0,f:0,k:0};if(S.p!=="lobby")team(q);S.pl.push(q);ch=true}}else if(o.n!==p.n||o.v!==p.i){o.n=p.n;o.v=p.i;ch=true}}
+  if(S.p==="lobby"){const l=S.pl.filter(p=>on.has(p.id));if(l.length!==S.pl.length){S.pl=l;ch=true}}
+  if(S.p==="vote"){
+    // Bei „Wer von uns“ und „Bibel“ dürfen Nachzügler gleich mitstimmen
+    if(S.m!=="h")for(const i of on.keys())if(P(i)&&!S.in.includes(i)){S.in.push(i);ch=true}
+    for(const p of on.values())if(p.r===S.r&&S.in.includes(p.id)&&p.v!=null){const v=p.v,ok=S.m==="b"?v===0||v===1:S.in.includes(v)&&(S.m!=="h"||v!==p.id);
+      if(ok&&H.votes[p.id]!==v){H.votes[p.id]=v;ch=true}}
+    const d=S.in.filter(i=>i in H.votes);if(d.length!==S.done.length){S.done=d;ch=true}
+    if(d.length===S.in.length)return closeVote()}
+  else if(S.p==="guess"){const p=on.get(S.x);if(p&&p.r===S.r&&S.opt.includes(p.k))return closeGuess(p.k)}
+  else if(S.p==="mime"){const p=on.get(S.act),k=p&&p.r===S.r&&p.k;
+    if(k&&typeof k==="object"){const n=Math.min(20,Math.max(0,k.g|0));if(!S.run){S.run=1;ch=true}if(S.got!==n){S.got=n;ch=true}if(k.d)return closeMime()}}
+  if(ch)save();else draw()}
+// Virtuelle Mitspieler zum Ausprobieren
+function botTick(){if(!me?.host||!S?.bots||!H)return;const now=Date.now(),key=S.r+S.p;if(H.bp?.[0]!==key)H.bp=[key,now];if(now-H.bp[1]<1500)return;
+  const isB=i=>BOTS.some(b=>b.id===i);
+  if(S.p==="vote"){const b=S.in.find(i=>isB(i)&&H.bv[i]===undefined);if(!b)return;H.bv[b]=S.m==="b"?rnd(2):pickOf(S.in.filter(i=>S.m!=="h"||i!==b))}
+  else if(S.p==="guess"&&isB(S.x)&&now-H.bp[1]>3000)H.bk=pickOf(S.opt);
+  else if(S.p==="mime"&&isB(S.act)){if(!H.bk)H.bk={t:now+S.sec*1000,g:0};else{H.bk.g=Math.floor((S.sec-(H.bk.t-now)/1000)/8);if(now>=H.bk.t)H.bk.d=1}}
+  else return;hostTick()}
+setInterval(botTick,700);
+function tick(){
+  if(!me)return draw();
+  if(me.host)return S&&hostTick();
+  const h=peers.find(p=>p.g===me.code&&p.h&&p.s&&Array.isArray(p.s.pl));
+  if(h){S=h.s;
+    if(S.ko?.includes(me.id)){leave();st.del("pid");return toast(t("kicked"))}
+    if(S.key)mark(S.key);
+    if(S.r!==mine.r){mine={r:S.r,v:null,k:null};shown=false;publish();scrollTo(0,0)}
+    store()}
+  draw()}
+function commit(){store();if(me.host)hostTick();else{publish();draw()}}
+// ---------- Ansicht ----------
+let sig="",sigP="",sigB="";
+function draw(){
+  document.documentElement.lang=lang;document.title=t("title");$("lang").textContent=lang==="de"?"Русский":"Deutsch";
+  $("quit").hidden=!me;$("quit").textContent=quitArm?t("sure"):t("quit");$("where").textContent=me?t("room")+" "+me.code:"";
+  if(S?.p==="mime"&&S.run&&runR!==S.r){runR=S.r;runEnd=S.act===me?.id&&mine.k?mine.k.t:Date.now()+S.sec*1000}
+  const ppl=S&&!/lobby|end/.test(S.p)?`<ul class="ppl">${S.pl.map(p=>`<li><span>${esc(p.n)} <b>${+p.s||0}</b></span>${S.p==="vote"&&S.done.includes(p.id)?'<span class="ok">✓</span>':""}</li>`).join("")}</ul>`:"";
+  if(ppl!==sigP)$("people").innerHTML=sigP=ppl;
+  const b=bar();if(b!==sigB){sigB=b;const y=document.querySelector(".kick")?.scrollTop;$("bar").innerHTML=b;if(y&&document.querySelector(".kick"))document.querySelector(".kick").scrollTop=y}
+  const html=view(),s=me?html:JSON.stringify([lang,ready,bad,av,busy,linkCode()]);
+  if(s!==sig){sig=s;$("main").innerHTML=html;const n=$("name");if(n)n.oninput=()=>st.set("name",n.value);
+    const r=$("rounds");if(r)r.onchange=()=>{S.tot=+r.value;save()};const mp=$("maxp");if(mp)mp.onchange=()=>{S.max=+mp.value;st.set("max",S.max);hostTick();save()};const sc=$("sec");if(sc)sc.onchange=()=>{S.sec=+sc.value;st.set("sec",S.sec);save()}}
+  clock()}
+function clock(){const e=$("clk");if(e)e.textContent=Math.max(0,Math.ceil((runEnd-Date.now())/1000));
+  if(me&&S?.p==="mime"&&S.act===me.id&&mine.r===S.r&&mine.k&&!mine.k.d&&Date.now()>=mine.k.t){mine={...mine,k:{...mine.k,d:1}};commit()}}
+setInterval(clock,250);
+function bar(){if(!me)return"";let h="";
+  if(S&&S.p==="vote"){const w=S.in.filter(i=>!S.done.includes(i)).map(nm);
+    if(w.length)h+=`<p>${t("wait")}: ${esc(w.slice(0,8).join(", "))}${w.length>8?` ${t("more")} ${w.length-8}`:""}</p>`;
+    if(me.host&&S.done.length)h+=`<button class="alt" data-do="skip">${t("skip")}</button>`}
+  if(me.host&&S&&/guess|mime/.test(S.p)&&(S.p==="guess"?S.x:S.act)!==me.id)h+=`<button class="alt" data-do="skip">${t("skip")}</button>`;
+  if(!me.host&&S&&!peers.some(p=>p.g===me.code&&p.h))h+=`<p><strong>${t("hostGone")}</strong></p>`;
+  if(me.host&&S?.pl.length>1){const on=online();
+    h+=kickOpen?`<div class="card kick" style="max-height:45vh;overflow:auto"><h3>${t("kick")}</h3><ul class="rank">${S.pl.filter(p=>p.id!==me.id).map(p=>`<li><span>${esc(p.n)}${on.has(p.id)?"":`<small>${t("off")}</small>`}</span><button class="alt" data-kick="${esc(p.id)}">${kickArm===p.id?t("sure"):t("kickB")}</button></li>`).join("")}</ul></div><button class="alt" data-do="kicks">${t("done")}</button>`
+      :`<button class="alt" data-do="kicks">${t("kick")}</button>`}
+  return h}
+const rank=g=>`<ol class="rank">${S.pl.slice().sort((a,b)=>b.s-a.s).map(p=>`<li>${face(p.v,p.f)}<span>${esc(p.n)}</span>${g?`+${+S.g[p.id]||0} `:""}<b>${+p.s}</b></li>`).join("")}</ol>`;
+const names=a=>esc(a.map(nm).join(", ")),tally=()=>{const c={};for(const[i,v]of Object.entries(S.vt||{}))(c[v]||(c[v]=[])).push(i);const mx=Math.max(1,...Object.values(c).map(x=>x.length));
+  return `<ul class="rank">${Object.entries(c).sort((a,b)=>b[1].length-a[1].length).map(([v,w])=>`<li>${face(P(v)?.v,P(v)?.f)}<span>${esc(nm(v))}: <b>${w.length}</b><i class="bar" style="width:${w.length/mx*100}%"></i><small>${names(w)}</small></span></li>`).join("")}</ul>`};
+const TN=i=>t("team")+" "+(i?"B":"A"),teamL=i=>names(S.pl.filter(p=>p.t===i).map(p=>p.id));
+const tile=(g,d,img)=>`<button class="tile ${g}" data-do="${d}" data-game="${g}" ${ready||g==="nip"?"":"disabled"}>${img?`<img src="bilder/${img}.webp" alt="">`:""}${t(g)}${g==="b"?`<small>${t("bH")}</small>`:""}</button>`;
+const sign=x=>`<div class="sign"><h1>${x}</h1></div>`;
+function view(){
+  if(!me){const h=linkCode();
+    return `<div style="height:22px"></div><img class="bib" src="bilder/bibel.webp" alt=""><div class="sign main"><h1>${t("title")}</h1></div><span class="plank">${t("sub")}</span><img class="leute" src="bilder/leute.webp" alt="">
+${h?"":`<div class="tiles">${tile("nip","nip","frage")}${tile("h","tile","nase")}${tile("o","tile","klappe")}${tile("w","tile","gruppe")}${tile("b","tile")}</div>`}
+<div class="card"><label for="name">${t("name")}</label><input id="name" maxlength="16" autocomplete="off" value="${esc(myName())}">
+<fieldset><legend>${t("fig")}</legend><div class="pick">${KIND.map((k,i)=>`<button type="button" data-kind="${i}" aria-pressed="${av>>3===i}" aria-label="${k[lang]}">${face(i*8+(av&7),1)}</button>`).join("")}</div><div class="pick col">${COL.map((c,i)=>`<button type="button" data-col="${i}" aria-pressed="${(av&7)===i}" aria-label="${t("colr")} ${i+1}"><i style="background:${c}"></i></button>`).join("")}</div></fieldset>
+<label for="code">${t("code")}</label><div class="two"><input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" value="${h||""}"><button data-do="join" ${ready&&!busy?"":"disabled"}>${t("join")}</button></div>
+<button ${h?`class="alt"`:""} data-do="create" ${ready&&!busy?"":"disabled"}>${t("create")}</button>${h?"":`<button class="alt" data-do="solo" ${ready&&!busy?"":"disabled"}>${t("solo")}</button>`}
+${ready?"":`<p class="hint">${t(bad?"offWeb":"connecting")}</p>`}</div>
+<div class="card"><h3>${t("how")}</h3><p>${t("howT")}</p><p><strong>${t("nip")}</strong><br>${t("nipH")}</p>${GAMES.map(g=>`<p><strong>${t(g)}</strong><br>${t(g+"H")}</p>`).join("")}</div>`}
+  if(!S)return `<div class="card"><h2>${t("searching")}</h2></div>`;
+  const host=me.host;
+  if(!P(me.id)&&S.pl.length>=S.max)return `<div class="card"><h2>${t("full")}</h2></div>`;
+  if(S.p==="lobby"){const need=minP();
+    return `${sign(t("lob"))}<div class="card"><div class="code">${esc(me.code)}</div>${qr()}<button data-do="share">${t("share")}</button></div>
+${host?`${sign(t("sett"))}<div class="card"><h3>${t("which")}</h3><div class="tiles sm">${["h","o","w","b","mix"].map(g=>`<button class="tile ${g}" data-sel="${g}" aria-pressed="${S.sel===g}">${t(g)}</button>`).join("")}</div><p>${t(S.sel+"H")}</p>
+${S.sel!=="b"?`<fieldset><legend>${t("cats")}</legend><div class="three">${["bib","all","sur"].map(c=>`<button class="alt" data-th="${c}" aria-pressed="${S.th===c}">${t(c)}</button>`).join("")}</div></fieldset>`:""}
+<div class="setr"><label for="maxp">${t("maxP")}</label><select id="maxp">${[5,8,10,15,20,30].map(n=>`<option ${n===S.max?"selected":""}>${n}</option>`).join("")}</select></div>
+${/o|mix/.test(S.sel)?`<div class="setr"><label for="sec">${t("sec")}</label><select id="sec">${[45,60,90,120].map(n=>`<option value="${n}" ${n===S.sec?"selected":""}>${n} ${t("secs")}</option>`).join("")}</select></div>`:""}
+<div class="setr"><label for="rounds">${t("rounds")}</label><select id="rounds">${[5,10,15,20,30].map(n=>`<option ${n===S.tot?"selected":""}>${n}</option>`).join("")}</select></div></div>`:`<div class="card"><img class="side" src="bilder/jesus.webp" alt=""><h3>${t(S.sel)}</h3><p>${t(S.sel+"H")}</p><p><strong>${t("waitStart")}</strong></p></div>`}
+<div class="card"><h3>${t("plr")}: ${S.pl.length}/${S.max}</h3><ul class="rank">${S.pl.map(p=>`<li>${face(p.v)}<span>${esc(p.n)}</span></li>`).join("")}</ul>${host?`<button data-do="start" ${S.pl.length<need?"disabled":""}>${t("start")}</button>${S.pl.length<need?`<p class="hint">${t("need"+need)}</p>`:""}<button class="alt" data-do="bots">${t(S.bots?"botsX":"bots")}</button>`:""}</div>`}
+  if(S.p==="end"){const star=Math.max(0,...S.pl.map(p=>p.k||0)),only=S.sel==="o",r=S.pl.slice().sort((a,b)=>b.s-a.s);
+    const win=only?(S.ts[0]===S.ts[1]?t("tie"):TN(S.ts[1]>S.ts[0]?1:0)+" "+t("won")):r[1]&&r[1].s===r[0]?.s?t("tie"):esc(r[0]?.n)+" "+t("won");
+    return `${sign(t("congr"))}<img class="pokal" src="bilder/pokal.webp" alt=""><span class="plank"><h2>${win}</h2></span><div class="card"><h3>${t("final")}</h3>${only?[0,1].map(i=>`<p><strong>${TN(i)}: ${S.ts[i]}</strong><br>${teamL(i)}</p>`).join(""):rank()}${star?`<p>${t("star")}: <strong>${names(S.pl.filter(p=>p.k===star).map(p=>p.id))}</strong></p>`:""}</div>${host?`<button class="blue" data-do="again">${t("again")}</button>`:""}`}
+  const inn=S.in.includes(me.id),head=`<p class="hint">${t("round")} ${S.n} ${t("of")} ${S.tot}</p>`,late=inn?"":`<p>${t("late")}</p>`;
+  const cat=S.key&&S.m==="h"?`${t("cat")}: <strong>${esc(D.w[S.key.split(":")[1]]?.[L()])}</strong>`:"";
+  if(S.p==="word"){const x=S.x===me.id;
+    return `${sign(t(S.m))}<div class="card">${head}<img class="side" src="bilder/denker.webp" alt=""><p>${cat}</p>${inn?`<div class="word">${shown?(x?`<h2 class="big">${t("imp")}</h2><p class="hint">${t("impH")}</p>`:`<p class="hint">${t("your")}</p><h2>${esc(word(S.key))}</h2>`):`<p>${t("cover")}</p>`}</div><button data-do="show">${t(shown?"hide":"show")}</button>`:late}</div>
+<div class="card"><p><strong>${esc(nm(S.go))}</strong> ${t("talk")}</p>${host?`<button data-do="toVote">${t("toVote")}</button>${S.bots?`<p class="hint">${t("botsH")}</p>`:""}`:`<p class="hint">${t("hostVote")}</p>`}</div>`}
+  const pickP=self=>`<div class="two">${S.in.filter(i=>self||i!==me.id).map(i=>`<button class="who" data-v="${esc(i)}" aria-pressed="${mine.v===i}">${face(P(i)?.v,P(i)?.f)}<span>${esc(nm(i))}</span></button>`).join("")}</div>${mine.v!=null?`<p>${t("voted")}</p>`:""}`;
+  if(S.p==="vote"){
+    if(S.m==="h")return `${sign(t(S.m))}<div class="card">${head}<h2>${t("who")}</h2><p>${cat}</p></div>${inn?pickP(false):late}`;
+    if(S.m==="w")return `${sign(t(S.m))}<div class="card">${head}<h2>${t("q")} ${esc(D.q[S.key.slice(2)]?.[L()])}</h2><p class="hint">${t("qH")}</p></div>${inn?pickP(true):late}`;
+    return `${sign(t(S.m))}<div class="card">${head}<p>${t("bH")}</p><h2>${esc(D.b[S.key.slice(2)]?.[1+L()])}</h2></div>${inn?`<div class="two"><button data-v="1" aria-pressed="${mine.v===1}">${t("yes")}</button><button data-v="0" aria-pressed="${mine.v===0}">${t("no")}</button></div>${mine.v!=null?`<p>${t("voted")}</p>`:""}`:late}`}
+  if(S.p==="guess"){const x=S.x===me.id;
+    return `${sign(t(S.m))}<div class="card">${head}<p>${t("caught")}</p><h2 class="big">${esc(nm(S.x))}</h2>${x?`<p>${t("guessY")}</p>${S.opt.map(k=>`<button class="alt" data-g="${k}" ${mine.k?"disabled":""}>${esc(word(k))}</button>`).join("")}`:`<p>${esc(nm(S.x))} ${t("guessO")}</p>`}</div><div class="card"><h3>${t("votes")}</h3>${tally()}</div>`}
+  if(S.p==="mime"){const a=S.act===me.id,tm=P(S.act)?.t??0,k=mine.r===S.r&&mine.k;
+    if(a&&!k)return `${sign(t(S.m))}<div class="card">${head}<h2>${t("youAct")}</h2><p>${TN(tm)}: ${teamL(tm)}</p><p>${t("actH")}</p><button data-do="go">${t("go")}</button></div>`;
+    if(a)return `${sign(t(S.m))}<div class="card">${head}<div class="clk" id="clk"></div><div class="word"><h2>${esc(word(S.ws[k.i]))}</h2></div><div class="two"><button data-do="got">${t("got")}</button><button class="alt" data-do="pass">${t("pass")}</button></div><p>${t("sofar")}: <b>${k.g}</b></p></div>`;
+    return `${sign(t(S.m))}<div class="card">${head}<h2>${esc(nm(S.act))} ${t("acts")}</h2><p><strong>${TN(tm)}</strong> ${t("guesses")}: ${teamL(tm)}</p>${S.run?`<div class="clk" id="clk"></div><p>${t("sofar")}: <b>${S.got}</b></p>`:`<p>${t("ready")}</p>`}</div>`}
+  // Auflösung
+  let r="";
+  if(S.m==="h")r=`<p>${t(S.gk===undefined&&!S.opt?"free":S.gk===S.key?"stole":"lost")}</p><h2 class="big">${esc(nm(S.x))}</h2><p>${t("theWord")}: <strong>${esc(word(S.key))}</strong></p>${tally()}`;
+  if(S.m==="w")r=`<p>${t("q")} ${esc(D.q[S.key.slice(2)]?.[L()])}</p><p>${t(S.top.length>1?"hits":"hit")}:</p><h2 class="big">${names(S.top)}</h2>${tally()}`;
+  if(S.m==="b"){const b=D.b[S.key.slice(2)],ok=Object.keys(S.vt).filter(i=>String(S.vt[i])===b[0]);
+    r=`<p>${esc(b[1+L()])}</p><h2 class="big">${t(b[0]==="1"?"inB":"notB")}</h2><p>${esc(b[3+L()])}</p><p>${t("right")}: <strong>${ok.length?names(ok):t("nobody")}</strong></p>`}
+  if(S.m==="o")r=`<h2>${TN(S.wt)}: ${S.got} ${t("words")}</h2><p>${TN(0)}: <b>${S.ts[0]}</b>, ${TN(1)}: <b>${S.ts[1]}</b></p>`;
+  const last=S.n>=S.tot;
+  return `${sign(t(S.m))}<div class="card">${head}${r}</div>${host?`<button data-do="next">${t(last?"finish":"next")}</button>${last?"":`<button class="alt" data-do="stop">${t("stop")}</button>`}`:`<p>${t("hostNext")}</p>`}<div class="card">${rank(1)}</div>`}
+// ---------- Aktionen ----------
+async function enter(o){const name=str($("name").value,16);if(!name){toast(t("needName"));return $("name").focus()}
+  if(busy)return;busy=true;const m={av,id:pid(),name,...o};
+  try{await fbJoin(m,o.host)}catch{busy=false;setHash("");toast(t("notfound"));return draw()}
+  busy=false;st.set("name",name);st.set("av",av);S=H=null;mine={r:0,v:null,k:null};shown=false;me=m;setHash(m.code);awake();
+  if(m.host){H={votes:{},ac:{}};S={p:"lobby",r:rnd(1e6),n:0,tot:10,sel:st.get("sel")||"h",th:st.get("th")||"sur",max:st.get("max")||20,sec:st.get("sec")||60,...(m.solo?{bots:1}:{}),pl:[],in:[],done:[]};hostTick()}
+  else{publish();tick()}
+  store();scrollTo(0,0)}
+function mime(ok){const k=mine.k;if(!k||k.d)return;mark(S.ws[k.i]);const i=k.i+1;mine={...mine,k:{...k,i,g:k.g+(ok?1:0),...(i>=S.ws.length?{i:k.i,d:1}:{})}};commit()}
+const act={
+  create:()=>enter({code:mk(4,"ABCDEFGHKLMNPRSTUVWXYZ"),host:true}),
+  join(){const c=$("code").value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c))return toast(t("needCode"));enter({code:c})},
+  share(){const x=`${t("title")}: ${t("inv")} ${me.code}`;if(navigator.share)return navigator.share({text:x,url:link()}).catch(()=>{});navigator.clipboard.writeText(x+"\n"+link()).then(()=>toast(t("copied")),()=>toast(link()))},
+  tile(b){st.set("sel",b.dataset.game);act.create()},start:newGame,solo:()=>enter({code:mk(4,"ABCDEFGHKLMNPRSTUVWXYZ"),host:true,solo:1}),
+  bots(){S.bots=S.bots?0:1;if(S.bots&&S.ko)S.ko=S.ko.filter(i=>!BOTS.some(b=>b.id===i));hostTick();save()},nip(){location.href="../nobody/"},
+  show(){shown=!shown;clearTimeout(showT);if(shown)showT=setTimeout(()=>{shown=false;draw()},8000);draw()},
+  toVote(){S.p="vote";save();scrollTo(0,0)},
+  skip(){S.p==="vote"?closeVote():S.p==="guess"?closeGuess(null):closeMime()},
+  go(){mine={...mine,r:S.r,k:{t:Date.now()+S.sec*1000,i:0,g:0}};commit()},got:()=>mime(true),pass:()=>mime(false),
+  next(){if(S.n>=S.tot)act.stop();else round()},
+  stop(){S.p="end";save();scrollTo(0,0)},
+  again(){S.p="lobby";S.n=0;S.in=[];S.done=[];hostTick();save();scrollTo(0,0)},
+  kicks(){kickOpen=!kickOpen;kickArm="";draw()}};
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;awake();
+  if(d.kind||d.col){av=d.kind?+d.kind*8+(av&7):(av>>3)*8+ +d.col;st.set("av",av);const c=$("code").value;draw();$("code").value=c;return}
+  if(d.sel){S.sel=d.sel;st.set("sel",S.sel);return save()}
+  if(d.th){S.th=d.th;st.set("th",S.th);return save()}
+  if(d.kick){if(kickArm===d.kick){kickArm="";kickOpen=false;return kick(d.kick)}kickArm=d.kick;return draw()}
+  if(d.v!==undefined){mine={...mine,r:S.r,v:S.m==="b"?+d.v:d.v};return commit()}
+  if(d.g){mine={...mine,r:S.r,k:d.g};return commit()}
+  if(d.do)act[d.do](b)});
+$("lang").onclick=()=>{lang=lang==="de"?"ru":"de";st.set("lang",lang);draw()};
+$("quit").onclick=()=>{if(!quitArm){quitArm=setTimeout(()=>{quitArm=0;draw()},3000);return draw()}clearTimeout(quitArm);quitArm=0;leave()};
+// ---------- Start ----------
+(async()=>{
+  const s=st.get("session"),lc=linkCode();
+  if(lc&&s?.me&&s.me.code!==lc){oldRoom=s.me;st.del("session")}
+  else if(s?.me&&Date.now()-s.at<6*36e5&&(!s.me.host||s.S&&s.H)){me=s.me;mine=s.mine;S=s.S||null;H=s.H||null}
+  draw();
+  if(!FB){bad=true;return draw()}
+  try{await fbStart();ready=true;
+    if(me){try{await fbJoin(me,false);publish();awake();tick()}catch{leave();toast(t("notfound"))}}
+    else{if(oldRoom)fdb.ref("g/hs-"+oldRoom.code+"/pub"+(oldRoom.host?"":"/p/"+oldRoom.id)).remove().catch(()=>{});followLink()}}
+  catch(e){console.warn(e);bad=true}
+  sig="";draw()})();
+}</script></body></html>
