@@ -62,6 +62,11 @@ label,legend{display:block;font-weight:700;margin:12px 0 4px;padding:0}fieldset{
 .three{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}.three button{margin:0;padding:10px 2px;font-size:15px}
 .ppl{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0;padding:0;list-style:none}
 .ppl li{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:10px;padding:2px 9px;font-size:15px}
+.ppl .lead{background:var(--gold1);font-weight:700}.ts{margin:8px 0;text-align:center;font-size:20px;background:var(--card);border-radius:12px;padding:4px}
+.race{list-style:none;margin:0;padding:0}.race li{background:var(--row);border-radius:12px;margin-top:7px;padding:6px 10px}.race .lead{background:#fff0a8}
+.nm{display:flex;gap:10px;align-items:baseline;font-size:17px;font-weight:700}.nm span{flex:1;overflow-wrap:anywhere}.nm small{display:block;font-size:14px;font-weight:500}.nm em{font-style:normal;color:#23740f}.nm b{font-size:21px;font-weight:800}
+.lane{position:relative;height:46px;border-bottom:4px dashed #c9a566}.lane i{position:absolute;left:0;bottom:0;height:9px;border-radius:5px;background:linear-gradient(90deg,var(--gold1),#ee8200);width:calc((100% - 74px)*var(--b) + 20px)}
+.lane svg{position:absolute;bottom:0;width:74px;height:46px;left:calc((100% - 74px)*var(--b));animation:lauf 1.3s ease-out}@keyframes lauf{from{left:calc((100% - 74px)*var(--a))}}@media(prefers-reduced-motion:reduce){.lane svg{animation:none}}
 .ppl .ok{color:#23740f;font-weight:800}
 .who{display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px;overflow-wrap:anywhere;background:linear-gradient(#fffdf6,#f5e4bd);border-color:#c9a566;box-shadow:0 3px 0 #c9a566}.who svg,.rank svg{width:46px;height:34px;flex:none}.who svg{width:40px;margin-right:-6px}
 .rank{list-style:none;margin:0;padding:0}.rank li{display:flex;align-items:center;gap:10px;padding:7px 10px;font-size:18px;background:var(--row);border-radius:12px;margin-top:6px}
@@ -77,9 +82,9 @@ label,legend{display:block;font-weight:700;margin:12px 0 4px;padding:0}fieldset{
 <div id="app"><header><b id="where"></b><button class="mini" id="lang" type="button"></button><button class="mini alt" id="quit" type="button" hidden></button></header><div id="people"></div><main id="main"></main><div id="bar"></div></div>
 <div id="toast" role="status" hidden></div>
 <script>{
-const T={de:{title:"Bibel Party‑Spiel",sub:"Spielen • Lachen • Gemeinsam",sett:"Einstellungen",lob:"Warteraum",congr:"Herzlichen Glückwunsch!",begin:"Neuen Raum öffnen",name:"Dein Name",fig:"Deine Figur",colr:"Farbe",create:"Neuen Raum öffnen",join:"Beitreten",code:"Raumcode",needName:"Schreib zuerst deinen Namen.",needCode:"Der Raumcode hat 4 Buchstaben.",room:"Raum",share:"Einladung schicken",scan:"Mit der Handykamera scannen und mitspielen.",copied:"Einladung kopiert.",inv:"Spiel mit! Raumcode",waitStart:"Gleich geht es los. Der Gastgeber startet das Spiel.",
+const T={de:{stand:"Spielstand",standH:"Je mehr Punkte, desto länger die Ohren!",close:"Spielstand schließen",pts:"Punkte",ov:"Wie wird erklärt?",ov0:"Ohne Worte (Gesten)",ov1:"Mit Worten",ov2:"Abwechselnd",ow:"Mit Worten",orr:"oder mit Worten",talkH:"Dein Team rät. Erkläre den Begriff mit Worten. Verboten sind das Wort selbst, Teile davon und die Übersetzung.",expl:"erklärt mit Worten",youEx:"Du erklärst!",title:"Bibel Party‑Spiel",sub:"Spielen • Lachen • Gemeinsam",sett:"Einstellungen",lob:"Warteraum",congr:"Herzlichen Glückwunsch!",begin:"Neuen Raum öffnen",name:"Dein Name",fig:"Deine Figur",colr:"Farbe",create:"Neuen Raum öffnen",join:"Beitreten",code:"Raumcode",needName:"Schreib zuerst deinen Namen.",needCode:"Der Raumcode hat 4 Buchstaben.",room:"Raum",share:"Einladung schicken",scan:"Mit der Handykamera scannen und mitspielen.",copied:"Einladung kopiert.",inv:"Spiel mit! Raumcode",waitStart:"Gleich geht es los. Der Gastgeber startet das Spiel.",
 searching:"Raum wird gesucht …",notfound:"Diesen Raum finde ich nicht. Ist der Code richtig und das Spiel beim Gastgeber offen?",closed:"Der Gastgeber hat den Raum geschlossen.",offWeb:"Keine Verbindung. Prüfe das Internet und lade die Seite neu.",connecting:"Verbindung wird aufgebaut …",hostGone:"Der Gastgeber ist gerade nicht verbunden. Auf seinem Handy muss das Spiel offen sein.",full:"Der Raum ist leider voll.",kicked:"Der Gastgeber hat dich aus dem Raum entfernt.",
-which:"Was spielt ihr?",h:"Hochstapler",hH:"Alle kennen das geheime Wort, nur einer nicht. Reihum gibt jeder einen Hinweis, bei „Sauna“ etwa „heiß“. Wer blufft?",o:"Ohne Worte",oH:"Begriffe nur mit Gesten vorspielen. Zwei Teams spielen gegen die Uhr.",w:"Wer von uns?",wH:"Zum Beispiel: Wer verläuft sich trotz Navi? Alle tippen heimlich auf einen Namen. 1 Punkt für jeden, der wie die Mehrheit tippt.",b:"Bibel oder Bluff?",bH:"Steht das wirklich in der Bibel?",mix:"Bunter Abend",mixH:"Alle vier Spiele im Wechsel.",
+which:"Was spielt ihr?",h:"Hochstapler",hH:"Alle kennen das geheime Wort, nur einer nicht. Reihum gibt jeder einen Hinweis, bei „Sauna“ etwa „heiß“. Wer blufft?",o:"Ohne Worte",oH:"Begriffe nur mit Gesten vorspielen oder mit Worten erklären, ohne das Wort zu sagen. Zwei Teams spielen gegen die Uhr.",w:"Wer von uns?",wH:"Zum Beispiel: Wer verläuft sich trotz Navi? Alle tippen heimlich auf einen Namen. 1 Punkt für jeden, der wie die Mehrheit tippt.",b:"Bibel oder Bluff?",bH:"Steht das wirklich in der Bibel?",mix:"Bunter Abend",mixH:"Alle vier Spiele im Wechsel.",
 lvl:"Schwierigkeit bei „Bibel oder Bluff?“",l1:"Leicht",l2:"Mittel",l3:"Experte",l0:"Gemischt",cats:"Welches Thema?",bib:"Biblisch",all:"Alltag",sur:"Überraschung",maxP:"Wie viele Spieler höchstens?",sec:"Zeit bei „Ohne Worte“",secs:"Sek.",solo:"Allein testen",bots:"5 virtuelle Mitspieler dazuholen",botsX:"Virtuelle Mitspieler entfernen",botsH:"Virtuelle Mitspieler tippen zufällig und sagen keine Hinweise. Tippe einfach auf „Jetzt abstimmen“.",rounds:"Wie viele Runden?",start:"Spiel starten",need2:"Es braucht mindestens 2 Spieler.",need3:"Es braucht mindestens 3 Spieler.",plr:"Spieler",
 round:"Runde",of:"von",cat:"Kategorie",cover:"Schau nur selbst auf dein Handy!",show:"Geheimes Wort zeigen",hide:"Verdecken",your:"Das geheime Wort",imp:"Du bist der Hochstapler!",impH:"Du kennst das Wort nicht. Hör gut zu und gib einen Hinweis, der passen könnte.",
 talk:"fängt an. Dann geht es reihum: Jeder sagt laut ein Wort oder einen kurzen Hinweis, nicht zu deutlich! Zwei Durchgänge sind ideal.",toVote:"Jetzt abstimmen",hostVote:"Der Gastgeber startet die Abstimmung.",who:"Wer ist der Hochstapler?",voted:"Gewählt. Du kannst dich noch umentscheiden.",wait:"Warten auf",more:"und noch",skip:"Nicht länger warten",late:"Diese Runde läuft schon. Bei der nächsten bist du dabei.",
@@ -88,9 +93,9 @@ q:"Wer von uns",qH:"Tippe heimlich auf den Namen, der am besten passt, auch auf 
 team:"Team",youAct:"Du spielst vor!",actH:"Dein Team rät. Nicht sprechen, keine Geräusche, nur Gesten! Stell dich so hin, dass alle dich sehen.",go:"Los, die Zeit läuft!",got:"Erraten",pass:"Weiter",acts:"spielt vor",guesses:"rät laut mit",ready:"Gleich geht die Zeit los.",sofar:"Erraten",words:"Begriffe erraten",
 next:"Nächste Runde",finish:"Zum Ergebnis",stop:"Spiel beenden",hostNext:"Der Gastgeber startet die nächste Runde.",won:"gewinnt!",tie:"Unentschieden!",final:"Endstand",star:"Am häufigsten gewählt",again:"Zurück zur Spielauswahl",quit:"Verlassen",sure:"Wirklich?",kick:"Spieler entfernen",kickB:"Entfernen",done:"Fertig",off:"nicht verbunden",how:"So geht’s",nip:"Nobody ist perfekt",nipH:"Das Bluff-Spiel mit den kuriosen Fragen. Es öffnet einen eigenen Raum mit eigener Einladung.",nipB:"Niemand ist perfekt öffnen",
 howT:"Einer öffnet einen Raum, die anderen scannen den QR-Code oder öffnen den Link. Der Gastgeber wählt das Spiel, und sein Handy bleibt offen. Oben stellt jeder seine Sprache ein."},
-ru:{title:"Библейская вечеринка",sub:"Играем • Смеёмся • Вместе",sett:"Настройки",lob:"Комната ожидания",congr:"Поздравляем!",begin:"Открыть новую комнату",name:"Твоё имя",fig:"Твой персонаж",colr:"Цвет",create:"Открыть новую комнату",join:"Войти",code:"Код комнаты",needName:"Сначала напиши своё имя.",needCode:"Код комнаты состоит из 4 букв.",room:"Комната",share:"Отправить приглашение",scan:"Наведи камеру телефона на код и играй с нами.",copied:"Приглашение скопировано.",inv:"Играй с нами! Код комнаты",waitStart:"Скоро начнём. Игру запускает ведущий.",
+ru:{stand:"Счёт",standH:"Чем больше очков, тем длиннее уши!",close:"Закрыть счёт",pts:"Очки",ov:"Как объясняем?",ov0:"Без слов (жесты)",ov1:"Словами",ov2:"По очереди",ow:"Словами",orr:"или словами",talkH:"Твоя команда угадывает. Объясни слово своими словами. Нельзя называть само слово, его части и перевод.",expl:"объясняет словами",youEx:"Объясняешь ты!",title:"Библейская вечеринка",sub:"Играем • Смеёмся • Вместе",sett:"Настройки",lob:"Комната ожидания",congr:"Поздравляем!",begin:"Открыть новую комнату",name:"Твоё имя",fig:"Твой персонаж",colr:"Цвет",create:"Открыть новую комнату",join:"Войти",code:"Код комнаты",needName:"Сначала напиши своё имя.",needCode:"Код комнаты состоит из 4 букв.",room:"Комната",share:"Отправить приглашение",scan:"Наведи камеру телефона на код и играй с нами.",copied:"Приглашение скопировано.",inv:"Играй с нами! Код комнаты",waitStart:"Скоро начнём. Игру запускает ведущий.",
 searching:"Ищем комнату …",notfound:"Комната не найдена. Проверь код и открыта ли игра у ведущего.",closed:"Ведущий закрыл комнату.",offWeb:"Нет соединения. Проверь интернет и обнови страницу.",connecting:"Подключаемся …",hostGone:"Ведущий сейчас не на связи. Игра должна быть открыта на его телефоне.",full:"К сожалению, комната заполнена.",kicked:"Ведущий удалил тебя из комнаты.",
-which:"Во что играем?",h:"Самозванец",hH:"Все знают тайное слово, кроме одного. По кругу каждый даёт подсказку, например «жарко» для слова «Баня». Кто блефует?",o:"Без слов",oH:"Показывай слова только жестами. Две команды играют на время.",w:"Кто из нас?",wH:"Например: кто заблудится даже с навигатором? Все тайно выбирают имя. 1 очко каждому, кто выбрал как большинство.",b:"Библия или блеф?",bH:"Это правда написано в Библии?",mix:"Всё вместе",mixH:"Все четыре игры по очереди.",
+which:"Во что играем?",h:"Самозванец",hH:"Все знают тайное слово, кроме одного. По кругу каждый даёт подсказку, например «жарко» для слова «Баня». Кто блефует?",o:"Без слов",oH:"Показывай слова жестами или объясняй их, не называя само слово. Две команды играют на время.",w:"Кто из нас?",wH:"Например: кто заблудится даже с навигатором? Все тайно выбирают имя. 1 очко каждому, кто выбрал как большинство.",b:"Библия или блеф?",bH:"Это правда написано в Библии?",mix:"Всё вместе",mixH:"Все четыре игры по очереди.",
 lvl:"Сложность в игре «Библия или блеф?»",l1:"Легко",l2:"Средне",l3:"Эксперт",l0:"Вперемешку",cats:"Какая тема?",bib:"Библия",all:"Быт",sur:"Сюрприз",maxP:"Сколько игроков максимум?",sec:"Время в игре «Без слов»",secs:"сек.",solo:"Попробовать одному",bots:"Добавить 5 виртуальных игроков",botsX:"Убрать виртуальных игроков",botsH:"Виртуальные игроки голосуют случайно и не дают подсказок. Просто нажми «Перейти к голосованию».",rounds:"Сколько раундов?",start:"Начать игру",need2:"Нужно минимум 2 игрока.",need3:"Нужно минимум 3 игрока.",plr:"Игроков",
 round:"Раунд",of:"из",cat:"Категория",cover:"Никому не показывай свой экран!",show:"Показать тайное слово",hide:"Скрыть",your:"Тайное слово",imp:"Самозванец — это ты!",impH:"Ты не знаешь слова. Слушай внимательно и дай подсказку, которая могла бы подойти.",
 talk:"начинает. Дальше по кругу: каждый говорит вслух одно слово или короткую подсказку, но не слишком явную! Лучше всего два круга.",toVote:"Перейти к голосованию",hostVote:"Голосование начнёт ведущий.",who:"Кто самозванец?",voted:"Голос принят. Его ещё можно изменить.",wait:"Ждём",more:"и ещё",skip:"Больше не ждать",late:"Этот раунд уже идёт. Ты присоединишься в следующем.",
@@ -108,7 +113,7 @@ const mk=(n,c)=>Array.from({length:n},()=>c[rnd(c.length)]).join("");
 const str=(v,n)=>typeof v==="string"?v.replace(/\s+/g," ").trim().slice(0,n):"";
 let lang=st.get("lang")||raw("nip.lang")||((navigator.language||"").startsWith("ru")?"ru":"de");if(lang!=="ru")lang="de";
 const t=k=>T[lang][k],L=()=>lang==="ru"?1:0;
-let ready=false,bad=false,peers=[],me=null,S=null,H=null,mine={r:0,v:null,k:null},busy=false,quitArm=0,searchFrom=0,shown=false,showT,runR=0,runEnd=0,kickOpen=false,kickArm="";
+let ready=false,bad=false,peers=[],me=null,S=null,H=null,mine={r:0,v:null,k:null},busy=false,quitArm=0,searchFrom=0,shown=false,showT,runR=0,runEnd=0,standOpen=false,kickOpen=false,kickArm="";
 let toastT;const toast=m=>{$("toast").textContent=m;$("toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$("toast").hidden=true,3500)};
 const COL=["#ffc93c","#7bd5f5","#a5dd7b","#ff9ecb","#c9a7ff","#ffb27d","#8fe3cf","#f2e3c9"];
 // Figur = Art*8+Farbe. Die Nase wächst mit den gelungenen Lügen.
@@ -185,8 +190,8 @@ function round(){
   const on=online(),inn=S.pl.filter(p=>on.has(p.id)).map(p=>p.id);
   if(inn.length<minP())return toast(t("need"+minP()));
   const m=S.sel==="mix"?GAMES[S.n%4]:S.sel,keys=catsOf().flatMap(c=>D.w[c][2].map((_,i)=>"h:"+c+":"+i));
-  for(const k of["x","go","opt","act","ws","run","got","vt","top","g","gk","key"])delete S[k];
-  Object.assign(S,{m,r:S.r+1,n:S.n+1,in:inn,done:[]});H.votes={};H.bv={};H.bk=null;mine={r:S.r,v:null,k:null};shown=false;
+  for(const k of["x","tk","go","opt","act","ws","run","got","vt","top","g","gk","key"])delete S[k];
+  Object.assign(S,{m,r:S.r+1,n:S.n+1,in:inn,done:[]});H.votes={};standOpen=false;H.bv={};H.bk=null;mine={r:S.r,v:null,k:null};shown=false;
   if(m==="h"){
     // erst die Kategorie, dann das Wort: So kommt jede Kategorie gleich oft
     const c=pickOf(catsOf());S.key=fresh(D.w[c][2].map((_,i)=>"h:"+c+":"+i));
@@ -195,7 +200,7 @@ function round(){
     let tm=1-H.lt,c=inn.filter(i=>P(i).t===tm);if(!c.length){tm=1-tm;c=inn.filter(i=>P(i).t===tm)}H.lt=tm;
     const min=Math.min(...c.map(i=>H.ac[i]||0));S.act=pickOf(c.filter(i=>(H.ac[i]||0)===min));H.ac[S.act]=(H.ac[S.act]||0)+1;
     const u=used(),f=shuffle(keys.filter(k=>!u.includes(k))),old=keys.filter(k=>u.includes(k)).sort((a,b)=>u.indexOf(a)-u.indexOf(b));
-    S.ws=[...f,...old].slice(0,20);S.got=0;S.p="mime"}
+    S.ws=[...f,...old].slice(0,20);S.got=0;H.oc=(H.oc||0)+1;S.tk=S.ov===2?Math.floor((H.oc-1)/2)%2:S.ov?1:0;S.p="mime"}
   else{
     if(m==="w")S.key=fresh(D.q.map((_,i)=>S.th==="sur"||bib()===(i<BQ)?"q:"+i:"").filter(Boolean));
     else{const w=String(rnd(2));S.key=fresh(D.b.map((b,i)=>b[0]===w&&(!S.lv||+b[5]===S.lv)?"b:"+i:"").filter(Boolean))}
@@ -251,7 +256,7 @@ function tick(){
   if(h){S=h.s;
     if(S.ko?.includes(me.id)){leave();st.del("pid");return toast(t("kicked"))}
     if(S.key)mark(S.key);
-    if(S.r!==mine.r){mine={r:S.r,v:null,k:null};shown=false;publish();scrollTo(0,0)}
+    if(S.r!==mine.r){mine={r:S.r,v:null,k:null};shown=standOpen=false;publish();scrollTo(0,0)}
     store()}
   draw()}
 function commit(){store();if(me.host)hostTick();else{publish();draw()}}
@@ -261,7 +266,10 @@ function draw(){
   document.documentElement.lang=lang;document.title=t("title");$("lang").textContent=lang==="de"?"Русский":"Deutsch";
   $("quit").hidden=!me;$("quit").textContent=quitArm?t("sure"):t("quit");$("where").textContent=me?t("room")+" "+me.code:"";
   if(S?.p==="mime"&&S.run&&runR!==S.r){runR=S.r;runEnd=S.act===me?.id&&mine.k?mine.k.t:Date.now()+S.sec*1000}
-  const ppl=S&&!/lobby|end/.test(S.p)?`<ul class="ppl">${S.pl.map(p=>`<li><span>${esc(p.n)} <b>${+p.s||0}</b></span>${S.p==="vote"&&S.done.includes(p.id)?'<span class="ok">✓</span>':""}</li>`).join("")}</ul>`:"";
+  let ppl="";
+  if(S&&!/lobby|end/.test(S.p)){const sc=S.pl.map(p=>+p.s||0),mx=Math.max(0,...sc),mn=Math.min(...sc);
+    ppl=(S.sel==="o"?`<p class="ts"><b>${TN(0)} ${S.ts[0]} : ${S.ts[1]} ${TN(1)}</b></p>`:`<ul class="ppl">${S.pl.slice().sort((x,y)=>y.s-x.s).map(p=>`<li class="${p.s===mx&&mx>mn?"lead":""}"><span>${medal(p,mx,mn)}${esc(p.n)} <b>${+p.s||0}</b></span>${S.p==="vote"&&S.done.includes(p.id)?'<span class="ok">✓</span>':""}</li>`).join("")}</ul>`)
+    +(S.p==="reveal"?"":`<button class="mini" data-do="stand">🏆 ${t(standOpen?"close":"stand")}</button>${standOpen?standCard(0):""}`)}
   if(ppl!==sigP)$("people").innerHTML=sigP=ppl;
   const b=bar();if(b!==sigB){sigB=b;const y=document.querySelector(".kick")?.scrollTop;$("bar").innerHTML=b;if(y&&document.querySelector(".kick"))document.querySelector(".kick").scrollTop=y}
   const html=view(),s=me?html:JSON.stringify([lang,ready,bad,av,busy,linkCode()]);
@@ -281,11 +289,19 @@ function bar(){if(!me)return"";let h="";
     h+=kickOpen?`<div class="card kick" style="max-height:45vh;overflow:auto"><h3>${t("kick")}</h3><ul class="rank">${S.pl.filter(p=>p.id!==me.id).map(p=>`<li><span>${esc(p.n)}${on.has(p.id)?"":`<small>${t("off")}</small>`}</span><button class="alt" data-kick="${esc(p.id)}">${kickArm===p.id?t("sure"):t("kickB")}</button></li>`).join("")}</ul></div><button class="alt" data-do="kicks">${t("done")}</button>`
       :`<button class="alt" data-do="kicks">${t("kick")}</button>`}
   return h}
-const rank=g=>`<ol class="rank">${S.pl.slice().sort((a,b)=>b.s-a.s).map(p=>`<li>${face(p.v,p.f)}<span>${esc(p.n)}</span>${g?`+${+S.g[p.id]||0} `:""}<b>${+p.s}</b></li>`).join("")}</ol>`;
+// Spielstand als Rennen: Figur läuft nach vorn, Ohren wachsen mit den Punkten
+const ears=(p,mx)=>{const e=2+34*(+p.s||0)/Math.max(8,mx),c=COL[(p.v??8)&7],o=x=>`<path d="M${x(11)} 24Q${x(6-e*.5)} ${22-e*.7} ${x(4-e)} ${18-e*.55}Q${x(2-e*.7)} ${44-e*.1} ${x(12)} 52Z" fill="${c}" ${ST}/><path d="M${x(9)} 32Q${x(4-e*.5)} ${28-e*.45} ${x(6-e*.75)} ${22-e*.38}Q${x(4-e*.45)} 40 ${x(10)} 45Z" fill="#ff9d8a"/>`;
+  return face(p.v,p.f).replace('viewBox="0 0 100 74" aria-hidden="true">','viewBox="-36 -14 146 90" aria-hidden="true">'+o(x=>x)+o(x=>72-x))};
+const medal=(p,mx,mn)=>mx>mn?p.s===mx?"👑 ":p.s===mn?"🐌 ":"":"";
+const lane=(n,sc,g,mx,fig,cls)=>{const w=x=>mx?Math.max(0,Math.min(1,x/mx)):0;return `<li class="${cls}"><div class="nm"><span>${n}</span>${g?`<em>+${g}</em>`:""}<b>${sc}</b></div><div class="lane" style="--a:${w(sc-(g||0))};--b:${w(sc)}"><i></i>${fig}</div></li>`};
+const rank=g=>{const tm=S.sel==="o",a=tm?S.ts:S.pl.map(p=>+p.s||0),mx=Math.max(0,...a),mn=Math.min(...a);
+  if(tm)return `<ol class="race">${[0,1].sort((x,y)=>S.ts[y]-S.ts[x]).map(i=>{const q=S.pl.filter(p=>p.t===i);return lane(`${medal({s:S.ts[i]},mx,mn)}${TN(i)}<small>${teamL(i)}</small>`,S.ts[i],g&&S.wt===i?Math.max(0,...Object.values(S.g)):0,mx,q[0]?ears({...q[0],s:S.ts[i]},mx):"",S.ts[i]===mx&&mx>mn?"lead":"")}).join("")}</ol>`;
+  return `<ol class="race">${S.pl.slice().sort((x,y)=>y.s-x.s).map(p=>lane(`${medal(p,mx,mn)}${1+S.pl.filter(q=>q.s>p.s).length}. ${esc(p.n)}`,+p.s||0,g?+S.g[p.id]||0:0,mx,ears(p,mx),p.s===mx&&mx>mn?"lead":"")).join("")}</ol>`};
+const standCard=g=>`<div class="card"><h3>${t("stand")}</h3>${rank(g)}<p class="hint">${t("standH")}</p></div>`;
 const names=a=>esc(a.map(nm).join(", ")),tally=()=>{const c={};for(const[i,v]of Object.entries(S.vt||{}))(c[v]||(c[v]=[])).push(i);const mx=Math.max(1,...Object.values(c).map(x=>x.length));
   return `<ul class="rank">${Object.entries(c).sort((a,b)=>b[1].length-a[1].length).map(([v,w])=>`<li>${face(P(v)?.v,P(v)?.f)}<span>${esc(nm(v))}: <b>${w.length}</b><i class="bar" style="width:${w.length/mx*100}%"></i><small>${names(w)}</small></span></li>`).join("")}</ul>`};
 const TN=i=>t("team")+" "+(i?"B":"A"),teamL=i=>names(S.pl.filter(p=>p.t===i).map(p=>p.id));
-const tile=(g,d,img)=>`<button class="tile ${g}" data-do="${d}" data-game="${g}" ${ready||g==="nip"?"":"disabled"}>${img?`<img src="bilder/${img}.webp" alt="">`:""}${t(g)}${g==="b"?`<small>${t("bH")}</small>`:""}</button>`;
+const tile=(g,d,img)=>`<button class="tile ${g}" data-do="${d}" data-game="${g}" ${ready||g==="nip"?"":"disabled"}>${img?`<img src="bilder/${img}.webp" alt="">`:""}${t(g)}${g==="b"?`<small>${t("bH")}</small>`:g==="o"?`<small>${t("orr")}</small>`:""}</button>`;
 const sign=x=>`<div class="sign"><h1>${x}</h1></div>`;
 function view(){
   if(!me){const h=linkCode();
@@ -304,6 +320,7 @@ ${ready?"":`<p class="hint">${t(bad?"offWeb":"connecting")}</p>`}</div>
     return `${sign(t("lob"))}<div class="card"><div class="code">${esc(me.code)}</div>${qr()}<button data-do="share">${t("share")}</button></div>
 ${host?`${sign(t("sett"))}<div class="card"><h3>${t("which")}</h3><div class="tiles sm">${["h","o","w","b","mix"].map(g=>`<button class="tile ${g}" data-sel="${g}" aria-pressed="${S.sel===g}">${t(g)}</button>`).join("")}</div><p>${t(S.sel+"H")}</p>
 ${S.sel!=="b"?`<fieldset><legend>${t("cats")}</legend><div class="three">${["bib","all","sur"].map(c=>`<button class="alt" data-th="${c}" aria-pressed="${S.th===c}">${t(c)}</button>`).join("")}</div></fieldset>`:""}
+${/o|mix/.test(S.sel)?`<fieldset><legend>${t("ov")}</legend><div class="three">${[0,1,2].map(n=>`<button class="alt" data-ov="${n}" aria-pressed="${(S.ov||0)===n}">${t("ov"+n)}</button>`).join("")}</div></fieldset>`:""}
 ${/b|mix/.test(S.sel)?`<fieldset><legend>${t("lvl")}</legend><div class="two">${[1,2,3,0].map(n=>`<button class="alt" data-lv="${n}" aria-pressed="${(S.lv||0)===n}">${t("l"+n)}</button>`).join("")}</div></fieldset>`:""}
 <div class="setr"><label for="maxp">${t("maxP")}</label><select id="maxp">${[5,8,10,15,20,30].map(n=>`<option ${n===S.max?"selected":""}>${n}</option>`).join("")}</select></div>
 ${/o|mix/.test(S.sel)?`<div class="setr"><label for="sec">${t("sec")}</label><select id="sec">${[45,60,90,120].map(n=>`<option value="${n}" ${n===S.sec?"selected":""}>${n} ${t("secs")}</option>`).join("")}</select></div>`:""}
@@ -315,19 +332,19 @@ ${/o|mix/.test(S.sel)?`<div class="setr"><label for="sec">${t("sec")}</label><se
   const inn=S.in.includes(me.id),head=`<p class="hint">${t("round")} ${S.n} ${t("of")} ${S.tot}</p>`,late=inn?"":`<p>${t("late")}</p>`;
   const cat=S.key&&S.m==="h"?`${t("cat")}: <strong>${esc(D.w[S.key.split(":")[1]]?.[L()])}</strong>`:"";
   if(S.p==="word"){const x=S.x===me.id;
-    return `${sign(t(S.m))}<div class="card">${head}<img class="side" src="bilder/denker.webp" alt=""><p>${cat}</p>${inn?`<div class="word">${shown?(x?`<h2 class="big">${t("imp")}</h2><p class="hint">${t("impH")}</p>`:`<p class="hint">${t("your")}</p><h2>${esc(word(S.key))}</h2>`):`<p>${t("cover")}</p>`}</div><button data-do="show">${t(shown?"hide":"show")}</button>`:late}</div>
+    return `${sign(t(S.tk?"ow":S.m))}<div class="card">${head}<img class="side" src="bilder/denker.webp" alt=""><p>${cat}</p>${inn?`<div class="word">${shown?(x?`<h2 class="big">${t("imp")}</h2><p class="hint">${t("impH")}</p>`:`<p class="hint">${t("your")}</p><h2>${esc(word(S.key))}</h2>`):`<p>${t("cover")}</p>`}</div><button data-do="show">${t(shown?"hide":"show")}</button>`:late}</div>
 <div class="card"><p><strong>${esc(nm(S.go))}</strong> ${t("talk")}</p>${host?`<button data-do="toVote">${t("toVote")}</button>${S.bots?`<p class="hint">${t("botsH")}</p>`:""}`:`<p class="hint">${t("hostVote")}</p>`}</div>`}
   const pickP=self=>`<div class="two">${S.in.filter(i=>self||i!==me.id).map(i=>`<button class="who" data-v="${esc(i)}" aria-pressed="${mine.v===i}">${face(P(i)?.v,P(i)?.f)}<span>${esc(nm(i))}</span></button>`).join("")}</div>${mine.v!=null?`<p>${t("voted")}</p>`:""}`;
   if(S.p==="vote"){
-    if(S.m==="h")return `${sign(t(S.m))}<div class="card">${head}<h2>${t("who")}</h2><p>${cat}</p></div>${inn?pickP(false):late}`;
-    if(S.m==="w")return `${sign(t(S.m))}<div class="card">${head}<h2>${t("q")} ${esc(D.q[S.key.slice(2)]?.[L()])}</h2><p class="hint">${t("qH")}</p></div>${inn?pickP(true):late}`;
-    return `${sign(t(S.m))}<div class="card">${head}<p>${t("bH")} <strong>${t("l"+D.b[S.key.slice(2)]?.[5])}</strong></p><h2>${esc(D.b[S.key.slice(2)]?.[1+L()])}</h2></div>${inn?`<div class="two"><button data-v="1" aria-pressed="${mine.v===1}">${t("yes")}</button><button data-v="0" aria-pressed="${mine.v===0}">${t("no")}</button></div>${mine.v!=null?`<p>${t("voted")}</p>`:""}`:late}`}
+    if(S.m==="h")return `${sign(t(S.tk?"ow":S.m))}<div class="card">${head}<h2>${t("who")}</h2><p>${cat}</p></div>${inn?pickP(false):late}`;
+    if(S.m==="w")return `${sign(t(S.tk?"ow":S.m))}<div class="card">${head}<h2>${t("q")} ${esc(D.q[S.key.slice(2)]?.[L()])}</h2><p class="hint">${t("qH")}</p></div>${inn?pickP(true):late}`;
+    return `${sign(t(S.tk?"ow":S.m))}<div class="card">${head}<p>${t("bH")} <strong>${t("l"+D.b[S.key.slice(2)]?.[5])}</strong></p><h2>${esc(D.b[S.key.slice(2)]?.[1+L()])}</h2></div>${inn?`<div class="two"><button data-v="1" aria-pressed="${mine.v===1}">${t("yes")}</button><button data-v="0" aria-pressed="${mine.v===0}">${t("no")}</button></div>${mine.v!=null?`<p>${t("voted")}</p>`:""}`:late}`}
   if(S.p==="guess"){const x=S.x===me.id;
-    return `${sign(t(S.m))}<div class="card">${head}<p>${t("caught")}</p><h2 class="big">${esc(nm(S.x))}</h2>${x?`<p>${t("guessY")}</p>${S.opt.map(k=>`<button class="alt" data-g="${k}" ${mine.k?"disabled":""}>${esc(word(k))}</button>`).join("")}`:`<p>${esc(nm(S.x))} ${t("guessO")}</p>`}</div><div class="card"><h3>${t("votes")}</h3>${tally()}</div>`}
+    return `${sign(t(S.tk?"ow":S.m))}<div class="card">${head}<p>${t("caught")}</p><h2 class="big">${esc(nm(S.x))}</h2>${x?`<p>${t("guessY")}</p>${S.opt.map(k=>`<button class="alt" data-g="${k}" ${mine.k?"disabled":""}>${esc(word(k))}</button>`).join("")}`:`<p>${esc(nm(S.x))} ${t("guessO")}</p>`}</div><div class="card"><h3>${t("votes")}</h3>${tally()}</div>`}
   if(S.p==="mime"){const a=S.act===me.id,tm=P(S.act)?.t??0,k=mine.r===S.r&&mine.k;
-    if(a&&!k)return `${sign(t(S.m))}<div class="card">${head}<h2>${t("youAct")}</h2><p>${TN(tm)}: ${teamL(tm)}</p><p>${t("actH")}</p><button data-do="go">${t("go")}</button></div>`;
-    if(a)return `${sign(t(S.m))}<div class="card">${head}<div class="clk" id="clk"></div><div class="word"><h2>${esc(word(S.ws[k.i]))}</h2></div><div class="two"><button data-do="got">${t("got")}</button><button class="alt" data-do="pass">${t("pass")}</button></div><p>${t("sofar")}: <b>${k.g}</b></p></div>`;
-    return `${sign(t(S.m))}<div class="card">${head}<h2>${esc(nm(S.act))} ${t("acts")}</h2><p><strong>${TN(tm)}</strong> ${t("guesses")}: ${teamL(tm)}</p>${S.run?`<div class="clk" id="clk"></div><p>${t("sofar")}: <b>${S.got}</b></p>`:`<p>${t("ready")}</p>`}</div>`}
+    if(a&&!k)return `${sign(t(S.tk?"ow":S.m))}<div class="card">${head}<h2>${t(S.tk?"youEx":"youAct")}</h2><p>${TN(tm)}: ${teamL(tm)}</p><p>${t(S.tk?"talkH":"actH")}</p><button data-do="go">${t("go")}</button></div>`;
+    if(a)return `${sign(t(S.tk?"ow":S.m))}<div class="card">${head}<div class="clk" id="clk"></div><div class="word"><h2>${esc(word(S.ws[k.i]))}</h2></div><div class="two"><button data-do="got">${t("got")}</button><button class="alt" data-do="pass">${t("pass")}</button></div><p>${t("sofar")}: <b>${k.g}</b></p></div>`;
+    return `${sign(t(S.tk?"ow":S.m))}<div class="card">${head}<h2>${esc(nm(S.act))} ${t(S.tk?"expl":"acts")}</h2><p><strong>${TN(tm)}</strong> ${t("guesses")}: ${teamL(tm)}</p>${S.run?`<div class="clk" id="clk"></div><p>${t("sofar")}: <b>${S.got}</b></p>`:`<p>${t("ready")}</p>`}</div>`}
   // Auflösung
   let r="";
   if(S.m==="h")r=`<p>${t(S.gk===undefined&&!S.opt?"free":S.gk===S.key?"stole":"lost")}</p><h2 class="big">${esc(nm(S.x))}</h2><p>${t("theWord")}: <strong>${esc(word(S.key))}</strong></p>${tally()}`;
@@ -336,13 +353,13 @@ ${/o|mix/.test(S.sel)?`<div class="setr"><label for="sec">${t("sec")}</label><se
     r=`<p>${esc(b[1+L()])}</p><h2 class="big">${t(b[0]==="1"?"inB":"notB")}</h2><p>${esc(b[3+L()])}</p><p>${t("right")}: <strong>${ok.length?names(ok):t("nobody")}</strong></p>`}
   if(S.m==="o")r=`<h2>${TN(S.wt)}: ${S.got} ${t("words")}</h2><p>${TN(0)}: <b>${S.ts[0]}</b>, ${TN(1)}: <b>${S.ts[1]}</b></p>`;
   const last=S.n>=S.tot;
-  return `${sign(t(S.m))}<div class="card">${head}${r}</div>${host?`<button data-do="next">${t(last?"finish":"next")}</button>${last?"":`<button class="alt" data-do="stop">${t("stop")}</button>`}`:`<p>${t("hostNext")}</p>`}<div class="card">${rank(1)}</div>`}
+  return `${sign(t(S.tk?"ow":S.m))}<div class="card">${head}${r}</div>${host?`<button data-do="next">${t(last?"finish":"next")}</button>${last?"":`<button class="alt" data-do="stop">${t("stop")}</button>`}`:`<p>${t("hostNext")}</p>`}${standCard(1)}`}
 // ---------- Aktionen ----------
 async function enter(o){const name=str($("name").value,16);if(!name){toast(t("needName"));return $("name").focus()}
   if(busy)return;busy=true;const m={av,id:pid(),name,...o};
   try{await fbJoin(m,o.host)}catch{busy=false;setHash("");toast(t("notfound"));return draw()}
   busy=false;st.set("name",name);st.set("av",av);S=H=null;mine={r:0,v:null,k:null};shown=false;me=m;setHash(m.code);awake();
-  if(m.host){H={votes:{},ac:{}};S={p:"lobby",r:rnd(1e6),n:0,tot:10,sel:st.get("sel")||"h",th:st.get("th")||"sur",lv:st.get("lv")||0,max:st.get("max")||20,sec:st.get("sec")||60,...(m.solo?{bots:1}:{}),pl:[],in:[],done:[]};hostTick()}
+  if(m.host){H={votes:{},ac:{}};S={p:"lobby",r:rnd(1e6),n:0,tot:10,sel:st.get("sel")||"h",th:st.get("th")||"sur",lv:st.get("lv")||0,ov:st.get("ov")||0,max:st.get("max")||20,sec:st.get("sec")||60,...(m.solo?{bots:1}:{}),pl:[],in:[],done:[]};hostTick()}
   else{publish();tick()}
   store();scrollTo(0,0)}
 function mime(ok){const k=mine.k;if(!k||k.d)return;mark(S.ws[k.i]);const i=k.i+1;mine={...mine,k:{...k,i,g:k.g+(ok?1:0),...(i>=S.ws.length?{i:k.i,d:1}:{})}};commit()}
@@ -359,11 +376,13 @@ const act={
   next(){if(S.n>=S.tot)act.stop();else round()},
   stop(){S.p="end";save();scrollTo(0,0)},
   again(){S.p="lobby";S.n=0;S.in=[];S.done=[];hostTick();save();scrollTo(0,0)},
+  stand(){standOpen=!standOpen;draw()},
   kicks(){kickOpen=!kickOpen;kickArm="";draw()}};
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;awake();
   if(d.kind||d.col){av=d.kind?+d.kind*8+(av&7):(av>>3)*8+ +d.col;st.set("av",av);const c=$("code").value;draw();$("code").value=c;return}
   if(d.sel){S.sel=d.sel;st.set("sel",S.sel);return save()}
   if(d.th){S.th=d.th;st.set("th",S.th);return save()}
+  if(d.ov){S.ov=+d.ov;st.set("ov",S.ov);return save()}
   if(d.lv){S.lv=+d.lv;st.set("lv",S.lv);return save()}
   if(d.kick){if(kickArm===d.kick){kickArm="";kickOpen=false;return kick(d.kick)}kickArm=d.kick;return draw()}
   if(d.v!==undefined){mine={...mine,r:S.r,v:S.m==="b"?+d.v:d.v};return commit()}
